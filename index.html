@@ -512,9 +512,9 @@ document.addEventListener('keydown', e => { if (e.target.id === 'bq' && e.key ==
 /* ---------- FICHA DEL CLIENTE (tocar un cliente): volumen + TODAS las coberturas medidas, cubiertas y pendientes ---------- */
 function coberturas(c){
   const st = c.st; if (!st) return [];
-  // MP: celda negra con letra blanca = SKU que le FALTA; vacía (toda negra) = ya coberturado
-  const sku = (nom, val, letras, grupo) => { const t = new Set(String(val || '').toUpperCase()), falta = [...letras].filter(x => t.has(x)).length;
-    return {g: grupo, n: nom, ok: !falta, det: !falta ? 'cubierto' : falta < letras.length ? `falta ${falta} de ${letras.length} SKU` : 'pendiente'}; };
+  // Sebas 9 dic: vacía = pendiente; letra = inicial del SABOR ya coberturado (puede sumar otros sabores; no inventamos cuáles)
+  const sku = (nom, val, letras, grupo) => { const l = String(val || '').toUpperCase().replace(/[^A-Z]/g, '');
+    return {g: grupo, n: nom, ok: !!l, det: l ? `tiene sabor ${[...l].join('·')}` : 'pendiente'}; };
   const L = [sku('Gatorade', st.gat, 'FU', 'Marcas Oro'), sku('Lipton', st.lip, 'LD', 'Marcas Oro')];
   if (st.adn != null) L.push({g: 'Marcas Oro', n: 'Adrenalina', ok: !!st.adn, det: st.adn ? 'cubierto' : 'pendiente'});
   L.push({g: 'Pepsi', n: 'Pepsi Labels', ok: !!st.pl, det: st.pl ? 'cubierto' : 'pendiente'}, {g: 'Pepsi', n: 'Pepsi 12 oz PET', ok: !!st.p12, det: st.p12 ? 'cubierto' : 'pendiente'});
@@ -536,7 +536,7 @@ function abrirCliente(cod){
     ${lu && (lu.v1 || lu.v2) ? `<div class="sg"><small>NAVIDAD</small><span class="v">${esc(lu.d1)} +${esc(lu.v1)} · ${esc(lu.d2)} +${esc(lu.v2)} cjs de Colas extra</span></div>` : ''}
     ${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => `<div class="${x.ok ? 'si' : 'no'}"><span>${x.ok ? '✓' : '○'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`).join('')}</div>`).join('')}
     ${d ? `<h3>DESAFÍO 2 Y 3 ESTRELLAS</h3><div class="cov"><div class="${d[0] ? 'si' : 'no'}"><span>${d[0] ? '✓ Aceptado' : '○ No aceptado'}</span></div>${(d[0] ? [1, 2, 3] : []).map(k => `<div class="${d[k] >= 0 ? 'si' : 'no'}"><span>${d[k] >= 0 ? '✓' : '○'} Meta ${k}</span><small>GAP ${esc(n1(d[k]))}</small></div>`).join('')}</div>` : ''}
-    <p class="legend">✓ verde = ya cubierto este mes (en el MP la celda sale en negro) · ○ amarillo = pendiente: es oportunidad con este cliente. Volumen: DIC 25 = compra AA · U3M = promedio de los últimos 3 meses · DIC 26 = lo que lleva · FALTA = cajas para llegar a ese número. GAP de desafío tal como viene en el MP. Datos del MP del día.</p>
+    <p class="legend">✓ verde = ya cubierto este mes (en Gatorade, Lipton, Salutaris e Ice Cool la letra es la inicial del sabor que ya tiene; puede sumar coberturas con otros sabores) · ○ amarillo = pendiente: es oportunidad con este cliente. Volumen: DIC 25 = compra AA · U3M = promedio de los últimos 3 meses · DIC 26 = lo que lleva · FALTA = cajas para llegar a ese número. GAP de desafío tal como viene en el MP. Datos del MP del día.</p>
    </div>`;
   document.body.appendChild(ov);
 }
@@ -692,7 +692,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082322';
+const AK = 'mr_auth', BUILD = '202612082327';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
