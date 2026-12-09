@@ -479,8 +479,8 @@ function vCliOpp(){
 const sinT = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 let BQ_RUTAS = [], BQ_F = '';  // BQ_F = filtro de frecuencia (Sebas 9 dic: desempatar nombres repetidos entre LJ/MV/RS)
 function buscador(rutas, ph){
-  BQ_RUTAS = rutas;
-  return `<div class="bq"><input id="bq" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(ph || 'Buscar cliente por código o nombre')}"><div class="bqf">${[['', 'Todas'], ['LJ', 'LJ'], ['MV', 'MV'], ['RS', 'RS'], ['LMRJVS', 'Diario']].map(([k, t]) => `<button type="button" data-bqf="${k}" aria-pressed="${BQ_F === k}">${t}</button>`).join('')}</div><div class="bqr" id="bqr"></div></div>`;
+  BQ_RUTAS = rutas; if (BQ_F === 'LMRJVS' && !rutas.some(r => (D.rutas[r]?.sug || []).some(c => c.f === 'LMRJVS'))) BQ_F = '';
+  return `<div class="bq"><input id="bq" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(ph || 'Buscar cliente por código o nombre')}"><div class="bqf">${[['', 'Todas'], ['LJ', 'LJ'], ['MV', 'MV'], ['RS', 'RS'], ['LMRJVS', 'Diario']].filter(([k]) => k !== 'LMRJVS' || rutas.some(r => (D.rutas[r]?.sug || []).some(c => c.f === 'LMRJVS'))).map(([k, t]) => `<button type="button" data-bqf="${k}" aria-pressed="${BQ_F === k}">${t}</button>`).join('')}</div><div class="bqr" id="bqr"></div></div>`;
 }
 function marcar(n, toks){
   const t = sinT(n); let out = '', i = 0; const hits = [];
@@ -698,7 +698,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082328';
+const AK = 'mr_auth', BUILD = '202612082331';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
