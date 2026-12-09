@@ -201,7 +201,7 @@ const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábad
 const LOGO = {pepsi: 'pepsi.png', salutaris: 'salutaris.png'};
 const VISTAS = ['hoy','num','cli','rk','ag'];
 const tabNom = {hoy: 'Hoy', num: 'Números', cli: 'Clientes', rk: 'Ranking', ag: 'Agencia', uso: 'Uso'};
-let D = null, ruta = null, vista = 'hoy', dia = null, owner = false, AG = null, abierto = null, META = null, quien = null;
+let ROL = '', D = null, ruta = null, vista = 'hoy', dia = null, owner = false, AG = null, abierto = null, META = null, quien = null;
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 const hoyL = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
@@ -230,7 +230,7 @@ function header(){
   const R = D.rutas[ruta];
   $('#evs').innerHTML = D.ranking.filter(x => D.rutas[x.ruta]).map(x => `<button aria-pressed="${x.ruta===ruta && vista !== 'ag' && vista !== 'uso'}" data-r="${esc(x.ruta)}" data-ficha="1">${esc(x.ev)}<small>${esc(x.ruta)}</small></button>`).join('');
   if (vista === 'ag' || vista === 'uso'){
-    $('#hero').innerHTML = `<div><div class="who">METRO C&amp;B · SOLO TÚ LA VES</div><h1>AGENCIA</h1><div class="sub">${D.ranking.length} rutas preventa · faltan ${esc(D.faltan)} días hábiles</div></div>
+    $('#hero').innerHTML = `<div><div class="who">METRO C&amp;B · ${esc(ROL)}</div><h1>AGENCIA</h1><div class="sub">${D.ranking.length} rutas preventa · faltan ${esc(D.faltan)} días hábiles</div></div>
       <div class="rank"><div class="p">${esc(agPond())}</div><div class="l">ALC. PROMEDIO</div><div class="a">ponderado RPM</div></div>`;
   } else {
     $('#hero').innerHTML = `<div><div class="who">RUTA ${esc(R.ruta)} · SV ${esc(R.sv.toUpperCase())}</div><h1>${esc(R.ev.toUpperCase())}</h1>
@@ -399,8 +399,8 @@ async function descifrar(url, pin){
   return JSON.parse(new TextDecoder().decode(pt));
 }
 async function entrar(a){
-  const j = await descifrar(a.tipo === 'jefe' ? 'data/agencia.json' : `data/r${a.ruta}.json`, a.pin);
-  owner = a.tipo === 'jefe'; document.body.classList.toggle('owner', owner);
+  const j = await descifrar(a.tipo === 'g' ? `data/g_${a.id}.json` : `data/r${a.ruta}.json`, a.pin);
+  owner = a.tipo === 'g'; const G = (META?.gestores || []).find(g => g.id === a.id); ROL = G ? `${G.rol} ${G.nombre}`.toUpperCase() : 'SUPERVISIÓN'; document.body.classList.toggle('owner', owner);
   if (owner){ AG = j.agencia; j.D && cargar(j.D); } else { if (!location.hash) history.replaceState(null, '', '#r' + a.ruta); store.set('ev_ruta', a.ruta); cargar(j); }
   $('#salir').hidden = false; document.body.classList.remove('locked');
 }
@@ -414,23 +414,23 @@ function login(msg){
   $('#evs').innerHTML = ''; $('#hero').innerHTML = '';
   const rs = META?.rutas || [];
   $('#main').innerHTML = `<div class="login fade"><div class="logo"><img src="icon-192.png" alt=""><div><b>Eateries Pro</b><small>COMER Y BEBER · METRO</small></div></div>
-   <h2>¿QUIÉN ERES?</h2><div class="quien">${rs.map(x => `<button data-q="${esc(x.ruta)}" aria-pressed="${quien === x.ruta}">${esc(x.ev)}</button>`).join('')}<button class="jefe" data-q="jefe" aria-pressed="${quien === 'jefe'}">Jefe regional</button></div>
+   <h2>¿QUIÉN ERES?</h2><div class="quien">${rs.map(x => `<button data-q="${esc(x.ruta)}" aria-pressed="${quien === x.ruta}">${esc(x.ev)}</button>`).join('')}</div><h2>SUPERVISIÓN</h2><div class="quien">${(META?.gestores || []).map(g => `<button class="jefe" data-q="g:${esc(g.id)}" aria-pressed="${quien === 'g:' + g.id}">${esc(g.rol)} · ${esc(g.nombre)}</button>`).join('')}</div>
    <h2>TU PIN</h2><input class="pin" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" placeholder="••••••" aria-label="Tu PIN de 6 dígitos">
    <button class="entrar" id="go" ${quien ? '' : 'disabled'}>Entrar</button><div class="err" id="err">${esc(msg || '')}</div>
    ${standalone() ? '' : ios ? `<div class="inst">📲<span>Instálala: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</span></div>` : `<div class="inst">📲<span>Instala Eateries Pro en tu celular.</span><button id="instalar" ${promptInst ? '' : 'hidden'}>Instalar</button></div>`}
-   <p class="legend">Tu PIN de 6 dígitos te lo da tu jefe. Se guarda en este celular para que no lo escribas cada vez. Datos de la matinal del ${esc(META?.fecha_txt || '')}.</p></div>`;
+   <p class="legend">Tu PIN de 6 dígitos te lo da tu jefe. Por seguridad se pide cada vez que abres la app. Datos de la matinal del ${esc(META?.fecha_txt || '')}.</p></div>`;
 }
 document.addEventListener('click', async e => {
   const q = e.target.closest('[data-q]'); if (q){ quien = q.dataset.q; const v = $('#pin')?.value || ''; login(); $('#pin').value = v; $('#pin').focus(); return; }
   if (e.target.closest('#instalar') && promptInst){ promptInst.prompt(); promptInst = null; e.target.hidden = true; return; }
-  if (e.target.closest('#salir')){ store.del(AK); D = null; AG = null; quien = null; history.replaceState(null, '', location.pathname); login(); return; }
+  if (e.target.closest('#salir')){ store.del('mr_quien'); D = null; AG = null; quien = null; history.replaceState(null, '', location.pathname); login(); return; }
   if (e.target.closest('#go')){
-    const pin = $('#pin').value, a = quien === 'jefe' ? {tipo: 'jefe', pin} : {tipo: 'ev', ruta: quien, pin};
+    const pin = $('#pin').value, a = quien.startsWith('g:') ? {tipo: 'g', id: quien.slice(2), pin} : {tipo: 'ev', ruta: quien, pin};
     if (!/^\d{6}$/.test(pin.trim())) { $('#err').textContent = 'El PIN son 6 números.'; return; }
     const B = JSON.parse(store.get('mr_bloq') || '{"n":0,"t":0}');
     if (Date.now() < B.t) { $('#err').textContent = `Demasiados intentos. Espera ${Math.ceil((B.t - Date.now()) / 60000)} min.`; return; }
     e.target.disabled = true; e.target.textContent = 'Abriendo…';
-    try { await entrar(a); store.set(AK, JSON.stringify(a)); store.del('mr_bloq'); }
+    try { await entrar(a); store.set('mr_quien', quien); store.del('mr_bloq'); }
     catch(err){
       if (String(err.message) === 'red') return login('Sin conexión. Intenta de nuevo.');
       B.n++; if (B.n >= 5) { B.t = Date.now() + 5 * 60000 * Math.pow(2, Math.floor(B.n / 5) - 1); }
@@ -450,8 +450,11 @@ document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
   }
   try { META = await (await fetch('data/meta.json?t=' + Date.now(), {cache: 'no-store'})).json(); } catch(e) { META = null; }
-  let a = null; try { a = JSON.parse(store.get(AK) || 'null'); } catch(e) {}
-  if (a){ try { await entrar(a); return; } catch(e) { if (String(e.message) !== 'red') store.del(AK); } }
+  // Seguridad (Sebas 9 dic): el PIN se pide SIEMPRE al abrir y al volver a la app. Solo se recuerda quién es, nunca el PIN.
+  store.del(AK);
+  quien = store.get('mr_quien'); if (quien && !quien.startsWith('g:') && !(META?.rutas || []).some(x => x.ruta === quien)) quien = null;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && D) { D = null; AG = null; login(); } });
+  addEventListener('pagehide', () => { if (D) { D = null; AG = null; login(); } });
   login();
 })();
 }
