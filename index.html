@@ -147,6 +147,10 @@ tr[data-r]{cursor:pointer}
 .pend div{border:2px dashed var(--line);border-radius:14px;padding:10px;background:var(--card)}
 .pend b{display:block;font-weight:900}.pend small{display:block;color:var(--mute);font-size:12px}.pend i{display:inline-block;margin-top:6px;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.06em;color:#9C6500;background:#FFEB9C;border-radius:999px;padding:2px 8px}
 .herrb{background:var(--cyan)!important;border-color:var(--cyan)!important;display:inline-flex;align-items:center;justify-content:center;width:32px;height:28px;padding:0;vertical-align:middle}.herrb svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bq{position:relative;margin:10px 0 4px}.bq input{width:100%;box-sizing:border-box;border:2px solid #D5DEE8;border-radius:14px;padding:12px 14px 12px 40px;font:inherit;font-size:16px;font-weight:700;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%230F2A47' stroke-width='2.5'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") no-repeat 12px center;color:var(--navy);outline:none}
+.bq input:focus{border-color:var(--cyan)}.bqr{background:var(--card);border-radius:14px;box-shadow:0 6px 18px rgba(15,42,71,.15);overflow:hidden;margin-top:4px}.bqr:empty{display:none}
+.bqr .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #EEF2F6;cursor:pointer}.bqr .it:last-child{border-bottom:0}.bqr .it:active{background:#E6F5FB}
+.bqr .it b{font-size:14px;font-weight:900;color:var(--navy)}.bqr .it b mark{background:#CDEFFB;color:inherit;border-radius:3px}.bqr .it small{display:block;font-size:11px;color:var(--mute);font-weight:700}.bqr .it .g{font-size:12px;font-weight:900;color:#C0392B;white-space:nowrap}.bqr .no{padding:12px 14px;font-size:13px;color:var(--mute);font-weight:700}
 .ov{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 30px}
 .ov .hbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
 .ov .hbar b{font-size:18px;font-weight:900}.ov .hbar small{display:block;color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.06em}
@@ -461,13 +465,49 @@ function vCliOpp(){
      ${tablaCli(c, g)}
      ${cov.length || lu?.hoy ? `<div class="sg"><small>OFRÉCELE</small>${lu?.hoy ? `<span class="v">Navidad +${esc(lu.hoy)} cjs Colas</span>` : ''}${chips(cov, 3)}</div>${cov.length > 3 ? `<details><summary>+${cov.length - 3} más</summary><div class="mas">${cov.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}` : ''}
      <div class="nx"><span class="ver">Ver ficha del cliente ›</span><button class="chk" data-c="${esc(c.c)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
-  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${diasBtns(ds)}
+  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${buscador([ruta], 'Buscar cliente: código SAP o nombre')}${diasBtns(ds)}
    <div class="sum"><div class="x"><b>${fmt(t.cu)}</b><small>cajas Colas para su U3M</small></div><div><b>${fmt(t.mu)}</b><small>cajas M. Oro para su U3M</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>
    <div class="tot">Este ${esc(DIAS[dia.getDay()])} visitas <b>${L.length} clientes</b>. Vs su compra de dic 2025 les faltan <b>${fmt(t.ca)} cajas de Colas</b> y <b>${fmt(t.ma)} de Marcas Oro</b>.<br>En todo el mes, tu ruta tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar vs U3M (vs AA: ${fmt(mes.ca)} y ${fmt(mes.ma)}).</div>
    ${L.length ? L.slice(0, 30).map(card).join('') : `<div class="empty">Este día no tienes clientes de visita.</div>`}
    ${L.length > 30 ? `<details><summary>Ver los otros ${L.length - 30} clientes</summary>${L.slice(30).map(card).join('')}</details>` : ''}
    <p class="legend">Ordenados por oportunidad: los que más cajas de Colas + Marcas Oro les faltan para llegar a su promedio, primero. DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · FALTA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
 }
+
+/* ---------- BUSCADOR DE CLIENTES (Sebas 9 dic): por código SAP o por palabra del nombre, sin tildes ni mayúsculas, sugiere mientras escribe ---------- */
+const sinT = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+let BQ_RUTAS = [];
+function buscador(rutas, ph){
+  BQ_RUTAS = rutas;
+  return `<div class="bq"><input id="bq" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(ph || 'Buscar cliente por código o nombre')}"><div class="bqr" id="bqr"></div></div>`;
+}
+function marcar(n, toks){
+  const t = sinT(n); let out = '', i = 0; const hits = [];
+  toks.forEach(k => { if (!/^\d+$/.test(k)) { let j = t.indexOf(k); while (j >= 0) { hits.push([j, j + k.length]); j = t.indexOf(k, j + 1); } } });
+  hits.sort((a, b) => a[0] - b[0]);
+  hits.forEach(([a, b]) => { if (a < i) return; out += esc(n.slice(i, a)) + '<mark>' + esc(n.slice(a, b)) + '</mark>'; i = b; });
+  return out + esc(n.slice(i));
+}
+function buscar(q){
+  const box = document.getElementById('bqr'); if (!box) return;
+  const toks = sinT(q).trim().split(/\s+/).filter(Boolean);
+  if (!toks.length || (toks.length === 1 && toks[0].length < 2)) { box.innerHTML = ''; return; }
+  const multi = BQ_RUTAS.length > 1, res = [];
+  BQ_RUTAS.forEach(r => (D.rutas[r]?.sug || []).forEach(c => {
+    const nn = sinT(c.n); let sc = 0;
+    for (const k of toks) {
+      if (/^\d+$/.test(k) && c.c.includes(k)) sc += c.c.startsWith(k) ? 30 : 10;
+      else if (nn.includes(k)) sc += (nn.startsWith(k) ? 6 : (' ' + nn).includes(' ' + k) ? 4 : 2);
+      else return;
+    }
+    res.push({r, c, sc});
+  }));
+  res.sort((a, b) => b.sc - a.sc || (gap(b.c).cu + gap(b.c).mu) - (gap(a.c).cu + gap(a.c).mu));
+  box.innerHTML = res.length ? res.slice(0, 8).map(({r, c}) => { const g = gap(c), fr = c.f === 'LMRJVS' ? 'Diario' : (c.f || 'sin frec.');
+    return `<div class="it" data-fc="${esc(c.c)}" data-fr="${esc(r)}"><div><b>${marcar(c.n, toks)}</b><small>${esc(c.c)} · ${esc(fr)}${multi ? ' · ' + esc(D.rutas[r].ev) + ' ' + esc(r) : ''}</small></div>${g.cu + g.mu > 0.5 ? `<span class="g">−${fmt(g.cu + g.mu)} cjs</span>` : ''}</div>`; }).join('') + (res.length > 8 ? `<div class="no">${res.length - 8} más: escribe otra palabra para afinar</div>` : '')
+    : `<div class="no">No encontré clientes con “${esc(q.trim())}”</div>`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'bq') buscar(e.target.value); });
+document.addEventListener('keydown', e => { if (e.target.id === 'bq' && e.key === 'Enter') { const f = document.querySelector('#bqr .it'); if (f) { e.preventDefault(); e.target.blur(); f.click(); } } });
 
 /* ---------- FICHA DEL CLIENTE (tocar un cliente): volumen + TODAS las coberturas medidas, cubiertas y pendientes ---------- */
 function coberturas(c){
@@ -556,7 +596,7 @@ function vAgOpp(){
   const drill = o => { if (abierto !== o.r) return '';
     return `<div class="drill"><h3>A QUIÉN VISITAR CON ${esc(o.R.ev.toUpperCase())} (top 10 por cajas)</h3>${o.L.slice(0, 10).map(({c, g}) => `<div class="opc" data-fc="${esc(c.c)}" data-fr="${esc(o.r)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)}</small></div>${tablaCli(c, g)}</div>`).join('') || '<div class="mini">Sin clientes ese día</div>'}
      <button class="open" data-r="${esc(o.r)}" data-ficha="1">Ver ficha de ${esc(o.R.ev)}</button></div>`; };
-  return `<h2>AGENCIA <span>${DIAS[dia.getDay()]} ${dia.getDate()} dic</span></h2>${diasBtns(ds)}
+  return `<h2>AGENCIA <span>${DIAS[dia.getDay()]} ${dia.getDate()} dic</span></h2>${buscador(D.ranking.map(x => x.ruta), 'Buscar cliente en tus rutas: código o nombre')}${diasBtns(ds)}
    <div class="kpi"><div class="n"><b>${fmt(dt.cu)}</b><small>cajas Colas para su U3M (clientes de ese día)</small></div><div><b>${fmt(dt.mu)}</b><small>cajas M. Oro para su U3M (ese día)</small></div>
     <div><b>${fmt(dt.ca)}</b><small>Colas vs dic 2025 (ese día)</small></div><div><b>${fmt(cn)}</b><small>Nec. Colas al día (120%)</small></div><div><b>${cm ? Math.round(cr / cm * 100) : 0}%</b><small>Colas ${fmt(cr)} de ${fmt(cm)}</small></div></div>
    <div class="tot">En todo el mes, la agencia tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar para que cada cliente llegue a su U3M. Vs dic 2025: <b>${fmt(mes.ca)}</b> de Colas y <b>${fmt(mes.ma)}</b> de Marcas Oro.</div>
@@ -652,7 +692,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082313';
+const AK = 'mr_auth', BUILD = '202612082322';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
