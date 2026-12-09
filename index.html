@@ -188,7 +188,7 @@ tr[data-r]{cursor:pointer}
 .fc .in{padding-top:6px}.fc h3{font-size:13px;font-weight:900;color:var(--cyan);letter-spacing:.04em;margin:14px 0 6px}
 .cov{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .cov div{border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800;display:flex;justify-content:space-between;gap:6px;align-items:center}
-.cov .si{background:light-dark(#E3F5E8,#163323);color:light-dark(#1E7B3A,#8FE0A8)}.cov .no{background:light-dark(#FFF1D6,#3A2F12);color:light-dark(#8A5A00,#FFD27A);border:2px solid #F0B429}
+.cov .nd{background:light-dark(#EEF2F6,#1F2A36);color:var(--mute)}.cov .si{background:light-dark(#E3F5E8,#163323);color:light-dark(#1E7B3A,#8FE0A8)}.cov .no{background:light-dark(#FFF1D6,#3A2F12);color:light-dark(#8A5A00,#FFD27A);border:2px solid #F0B429}
 .cov small{font-size:11px;font-weight:700;opacity:.85}
 .fc .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.fc .res div{background:var(--card);border-radius:12px;padding:8px;text-align:center}.fc .res b{display:block;font-size:22px;font-weight:900}.fc .res small{font-size:11px;color:var(--mute);font-weight:700}
 .fc .res .p b{color:#B26B00}
@@ -454,7 +454,7 @@ function oppRuta(R, d){
 }
 function tablaCli(c, g){
   const co = c.co || [0, 0, 0], m = c.m || [0, 0, 0], td = x => `<td class="${x > 0.05 ? 'g' : 'z'}">${x > 0.05 ? '−' + n1(x) : '✓'}</td>`;
-  return `<table class="opt"><thead><tr><th></th><th>DIC 25</th><th>U3M</th><th>DIC 26</th><th>FALTA U3M</th><th>FALTA AA</th></tr></thead><tbody>
+  return `<table class="opt"><thead><tr><th></th><th>DIC 25</th><th>U3M</th><th>DIC 26</th><th>VS U3M</th><th>VS AA</th></tr></thead><tbody>
    <tr><td><b>Colas</b></td><td>${n1(co[0])}</td><td>${n1(co[1])}</td><td><b>${n1(co[2])}</b></td>${td(g.cu)}${td(g.ca)}</tr>
    <tr><td><b>M. Oro</b></td><td>${n1(m[0])}</td><td>${n1(m[1])}</td><td><b>${n1(m[2])}</b></td>${td(g.mu)}${td(g.ma)}</tr></tbody></table>`;
 }
@@ -472,7 +472,7 @@ function vCliOpp(){
    <div class="tot">Este ${esc(DIAS[dia.getDay()])} visitas <b>${L.length} clientes</b>. Vs su compra de dic 2025 les faltan <b>${fmt(t.ca)} cajas de Colas</b> y <b>${fmt(t.ma)} de Marcas Oro</b>.<br>En todo el mes, tu ruta tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar vs U3M (vs AA: ${fmt(mes.ca)} y ${fmt(mes.ma)}).</div>
    ${L.length ? L.slice(0, 30).map(card).join('') : `<div class="empty">Este día no tienes clientes de visita.</div>`}
    ${L.length > 30 ? `<details><summary>Ver los otros ${L.length - 30} clientes</summary>${L.slice(30).map(card).join('')}</details>` : ''}
-   <p class="legend">Ordenados por oportunidad: los que más cajas de Colas + Marcas Oro les faltan para llegar a su promedio, primero. DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · FALTA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
+   <p class="legend">Ordenados por oportunidad: los que más cajas de Colas + Marcas Oro les faltan para llegar a su promedio, primero. DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · Vs U3M / Vs AA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
 }
 
 /* ---------- BUSCADOR DE CLIENTES (Sebas 9 dic): por código SAP o por palabra del nombre, sin tildes ni mayúsculas, sugiere mientras escribe ---------- */
@@ -525,24 +525,25 @@ function coberturas(c){
   if (st.adn != null) L.push({g: 'Marcas Oro', n: 'Adrenalina', ok: !!st.adn, det: st.adn ? 'cubierto' : 'pendiente'});
   L.push({g: 'Pepsi', n: 'Pepsi Labels', ok: !!st.pl, det: st.pl ? 'cubierto' : 'pendiente'}, {g: 'Pepsi', n: 'Pepsi 12 oz PET', ok: !!st.p12, det: st.p12 ? 'cubierto' : 'pendiente'});
   L.push(sku('Salutaris', st.sal, 'TNL', 'TU5 Beliv'), sku('Ice Cool', st.ic, 'KP', 'TU5 Beliv'));
-  (st.sz || []).forEach(([n, v]) => L.push({g: 'Sueldazo', n, ok: !!v, det: v ? 'cubierto' : 'pendiente'}));
+  ['Kerns', 'Ducal'].forEach(n => L.push({g: 'Sueldazo', n, ok: null, det: 'sin dato en MP'}));
+  (st.sz || []).filter(([n]) => n !== 'Ice Cool').forEach(([n, v]) => L.push({g: 'Sueldazo', n, ok: !!v, det: v ? 'cubierto' : 'pendiente'}));
   (st.fi || []).forEach(([n, v]) => L.push({g: 'FIFCO', n, ok: !!v, det: v ? 'cubierto' : 'pendiente'}));
   return L;
 }
 function abrirCliente(cod){
   const R = D.rutas[ruta], c = (R.sug || []).find(x => x.c === cod); if (!c) return;
   log('cliente', c.n); cerrarHerr(); document.documentElement.style.overflow = 'hidden';
-  const g = gap(c), L = coberturas(c), pend = L.filter(x => !x.ok), grupos = [...new Set(L.map(x => x.g))];
+  const g = gap(c), L = coberturas(c), pend = L.filter(x => x.ok === false), grupos = [...new Set(L.map(x => x.g))];
   const lu = (R.clientes || []).find(x => String(x.cod) === cod), d = c.st?.des;
   const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
   ov.innerHTML = `<div class="hbar"><div><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f || 'sin frecuencia')} · código ${esc(c.c)}</small><b>${esc(c.n)}</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
    <div class="in">
-    <div class="res"><div class="p"><b>${fmt(g.cu)}</b><small>cajas Colas para su U3M</small></div><div class="p"><b>${fmt(g.mu)}</b><small>cajas M. Oro para su U3M</small></div><div class="${pend.length ? 'p' : ''}"><b>${pend.length}</b><small>coberturas pendientes de ${L.length}</small></div></div>
+    <div class="res"><div class="p"><b>${fmt(g.cu)}</b><small>cajas Colas para su U3M</small></div><div class="p"><b>${fmt(g.mu)}</b><small>cajas M. Oro para su U3M</small></div><div class="${pend.length ? 'p' : ''}"><b>${pend.length}</b><small>coberturas pendientes de ${L.filter(x => x.ok != null).length}</small></div></div>
     <h3>VOLUMEN (CAJAS)</h3>${tablaCli(c, g)}
     ${lu && (lu.v1 || lu.v2) ? `<div class="sg"><small>NAVIDAD</small><span class="v">${esc(lu.d1)} +${esc(lu.v1)} · ${esc(lu.d2)} +${esc(lu.v2)} cjs de Colas extra</span></div>` : ''}
-    ${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => `<div class="${x.ok ? 'si' : 'no'}"><span>${x.ok ? '✓' : '○'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`).join('')}</div>`).join('')}
+    ${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => `<div class="${x.ok == null ? 'nd' : x.ok ? 'si' : 'no'}"><span>${x.ok == null ? '–' : x.ok ? '✓' : '○'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`).join('')}</div>`).join('')}
     ${d ? `<h3>DESAFÍO 2 Y 3 ESTRELLAS</h3><div class="cov"><div class="${d[0] ? 'si' : 'no'}"><span>${d[0] ? '✓ Aceptado' : '○ No aceptado'}</span></div>${(d[0] ? [1, 2, 3] : []).map(k => `<div class="${d[k] >= 0 ? 'si' : 'no'}"><span>${d[k] >= 0 ? '✓' : '○'} Meta ${k}</span><small>GAP ${esc(n1(d[k]))}</small></div>`).join('')}</div>` : ''}
-    <p class="legend">✓ verde = ya cubierto este mes (en Gatorade, Lipton, Salutaris e Ice Cool la letra es la inicial del sabor que ya tiene; puede sumar coberturas con otros sabores) · ○ amarillo = pendiente: es oportunidad con este cliente. Volumen: DIC 25 = compra AA · U3M = promedio de los últimos 3 meses · DIC 26 = lo que lleva · FALTA = cajas para llegar a ese número. GAP de desafío tal como viene en el MP. Datos del MP del día.</p>
+    <p class="legend">✓ verde = ya cubierto este mes (en Gatorade, Lipton, Salutaris e Ice Cool la letra es la inicial del sabor que ya tiene; puede sumar coberturas con otros sabores) · ○ amarillo = pendiente: es oportunidad con este cliente. Volumen: DIC 25 = compra AA · U3M = promedio de los últimos 3 meses · DIC 26 = lo que lleva · Vs U3M / Vs AA = cajas que le faltan para llegar a ese número. Kerns y Ducal: el MP no trae su cobertura por cliente. GAP de desafío tal como viene en el MP. Datos del MP del día.</p>
    </div>`;
   document.body.appendChild(ov);
 }
@@ -698,7 +699,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082331';
+const AK = 'mr_auth', BUILD = '202612082334';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
