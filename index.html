@@ -433,7 +433,13 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pin') document.getElementById('go')?.click(); });
 (async () => {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // Siempre buscar versión nueva al abrir; si se activa una nueva, recargar sola (una vez).
+    const tenia = !!navigator.serviceWorker.controller; let recargo = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (tenia && !recargo) { recargo = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => r.update()).catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
+  }
   try { META = await (await fetch('data/meta.json?t=' + Date.now(), {cache: 'no-store'})).json(); } catch(e) { META = null; }
   let a = null; try { a = JSON.parse(store.get(AK) || 'null'); } catch(e) {}
   if (a){ try { await entrar(a); return; } catch(e) { if (String(e.message) !== 'red') store.del(AK); } }
