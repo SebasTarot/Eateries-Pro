@@ -172,6 +172,12 @@ tr[data-r]{cursor:pointer}
 .sgc .nm{font-weight:900;font-size:14px;display:flex;justify-content:space-between;gap:8px}.sgc .nm small{color:var(--mute);font-weight:700;white-space:nowrap}
 .sgc details{margin-top:4px}.sgc details summary{font-size:12px;color:var(--cyan);font-weight:900;cursor:pointer}
 .sgc .mas{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.5}
+.opc{background:var(--card);border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 2px 8px rgba(15,42,71,.08)}.opc.ok{opacity:.55}
+.opc .nm{font-weight:900;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}.opc .nm small{color:var(--mute);font-weight:700;white-space:nowrap;font-size:12px}
+.opt{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}.opt th{font-size:10px;font-weight:900;color:var(--mute);text-align:right;padding:2px 4px;letter-spacing:.03em}.opt th:first-child,.opt td:first-child{text-align:left}
+.opt td{text-align:right;padding:4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.opt td.g{font-weight:900;color:#C00000;background:light-dark(#FDECEE,#3A1A1F);border-radius:6px}.opt td.z{color:var(--mute)}
+.opc .nx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--mute)}
+.tot{background:var(--navy);color:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45}.tot b{color:var(--cyan)}
 .warn{background:light-dark(#FFF4D6,#3A2F12);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px}
 .foot{font-size:12px;color:var(--mute);margin:18px 4px 8px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -344,7 +350,7 @@ function vHoy(){
   const falt = Math.max(0, m120 - real);
   return `<div class="hola">${saludo()}, ${esc(R.ev)}<small>${DIAS[visita.getDay()]} ${visita.getDate()} dic · tu día en 3 números</small></div>
    <div class="tiles"><div class="tile n"><b>${C.nec ? esc(C.nec) : '✓'}</b><small>cajas de Colas hoy</small></div>
-    <div class="tile"><b>${L.length}</b><small>clientes de Colas · +${tot} cjs extra</small></div>
+    ${R.sug?.[0]?.co ? (() => { const o = oppRuta(R, visita); return `<div class="tile"><b>${fmt(o.t.cu)}</b><small>cajas Colas en juego (${o.L.length} clientes)</small></div>`; })() : `<div class="tile"><b>${L.length}</b><small>clientes de Colas · +${tot} cjs extra</small></div>`}
     <div class="tile ${rojos ? 'r' : ''}"><b>${rojos}</b><small>indicadores en rojo ayer</small></div></div>
    <div class="card prog"><div class="t"><span>Colas diciembre</span><span>${esc(C.real)} de ${esc(C.meta)} · ${esc(C.alc)}</span></div>
     <div class="track" role="img" aria-label="Avance de Colas hacia el 120%"><span class="ex" style="left:${pr}%;width:${Math.max(0, p120 - pr)}%"></span><i style="width:${pr}%"></i>
@@ -420,8 +426,44 @@ function vSug(R, d){
    ${filas.length > 40 ? `<details><summary>Ver los otros ${filas.length - 40}</summary>${filas.slice(40).map(card).join('')}</details>` : ''}`;
 }
 
+/* ---------- OPORTUNIDAD EN CAJAS (Sebas 9 dic): por cliente AA, U3M y mes actual de Colas y Marcas Oro ----------
+   "Falta" = cajas que le faltan para llegar a su promedio U3M o a su compra AA (mismo mes del año pasado). No es "caído":
+   no se compara el mes en curso contra un mes cerrado; se mide cuánto le falta comprar este mes. */
+const gap = c => { const co = c.co || [0, c.pu || 0, 0], m = c.m || [0, 0, 0];
+  return {cu: Math.max(0, co[1] - co[2]), ca: Math.max(0, co[0] - co[2]), mu: Math.max(0, m[1] - m[2]), ma: Math.max(0, m[0] - m[2])}; };
+const n1 = x => x >= 100 ? fmt(x) : (Math.round(x * 10) / 10).toLocaleString('en-US');
+function oppRuta(R, d){
+  const L = (R.sug || []).filter(c => !d || (c.f && toca(c.f, d))).map(c => ({c, g: gap(c)}));
+  const t = L.reduce((a, x) => (a.cu += x.g.cu, a.ca += x.g.ca, a.mu += x.g.mu, a.ma += x.g.ma, a), {cu: 0, ca: 0, mu: 0, ma: 0});
+  L.sort((a, b) => (b.g.cu + b.g.mu) - (a.g.cu + a.g.mu) || (b.g.ca + b.g.ma) - (a.g.ca + a.g.ma));
+  return {L, t};
+}
+function tablaCli(c, g){
+  const co = c.co || [0, 0, 0], m = c.m || [0, 0, 0], td = x => `<td class="${x > 0.05 ? 'g' : 'z'}">${x > 0.05 ? '−' + n1(x) : '✓'}</td>`;
+  return `<table class="opt"><thead><tr><th></th><th>DIC 25</th><th>U3M</th><th>DIC 26</th><th>FALTA U3M</th><th>FALTA AA</th></tr></thead><tbody>
+   <tr><td><b>Colas</b></td><td>${n1(co[0])}</td><td>${n1(co[1])}</td><td><b>${n1(co[2])}</b></td>${td(g.cu)}${td(g.ca)}</tr>
+   <tr><td><b>M. Oro</b></td><td>${n1(m[0])}</td><td>${n1(m[1])}</td><td><b>${n1(m[2])}</b></td>${td(g.mu)}${td(g.ma)}</tr></tbody></table>`;
+}
+function vCliOpp(){
+  const R = D.rutas[ruta], ds = elDia(), {L, t} = oppRuta(R, dia), mes = oppRuta(R, null).t;
+  const extra = Object.fromEntries((R.clientes || []).map(c => [String(c.cod), c]));
+  const hechos = L.filter(x => store.get(vkey(ruta, dia, x.c.c))).length;
+  const card = ({c, g}) => { const ok = !!store.get(vkey(ruta, dia, c.c)), lu = extra[c.c], cov = sugerir(R, c, dia).filter(x => x.k !== 'v');
+    return `<div class="opc ${ok ? 'ok' : ''}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}</small></div>
+     ${tablaCli(c, g)}
+     ${cov.length || lu?.hoy ? `<div class="sg"><small>OFRÉCELE</small>${lu?.hoy ? `<span class="v">Navidad +${esc(lu.hoy)} cjs Colas</span>` : ''}${chips(cov, 3)}</div>${cov.length > 3 ? `<details><summary>+${cov.length - 3} más</summary><div class="mas">${cov.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}` : ''}
+     <div class="nx"><span>Código ${esc(c.c)}</span><button class="chk" data-c="${esc(c.c)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
+  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${diasBtns(ds)}
+   <div class="sum"><div class="x"><b>${fmt(t.cu)}</b><small>cajas Colas para su U3M</small></div><div><b>${fmt(t.mu)}</b><small>cajas M. Oro para su U3M</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>
+   <div class="tot">Este ${esc(DIAS[dia.getDay()])} visitas <b>${L.length} clientes</b>. Vs su compra de dic 2025 les faltan <b>${fmt(t.ca)} cajas de Colas</b> y <b>${fmt(t.ma)} de Marcas Oro</b>.<br>En todo el mes, tu ruta tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar vs U3M (vs AA: ${fmt(mes.ca)} y ${fmt(mes.ma)}).</div>
+   ${L.length ? L.slice(0, 30).map(card).join('') : `<div class="empty">Este día no tienes clientes de visita.</div>`}
+   ${L.length > 30 ? `<details><summary>Ver los otros ${L.length - 30} clientes</summary>${L.slice(30).map(card).join('')}</details>` : ''}
+   <p class="legend">Ordenados por oportunidad: los que más cajas de Colas + Marcas Oro les faltan para llegar a su promedio, primero. DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · FALTA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
+}
+
 /* ---------- CLIENTES ---------- */
 function vCli(){
+  if (D.rutas[ruta]?.sug?.length && D.rutas[ruta].sug[0].co) return vCliOpp();
   const R = D.rutas[ruta], ds = elDia(), {L, tot} = delDia(R, dia);
   const otros = R.clientes.filter(c => c.frec && !toca(c.frec, dia)), sinf = R.clientes.filter(c => !c.frec);
   const hechos = L.filter(c => store.get(vkey(ruta, dia, c.cod))).length;
@@ -462,7 +504,28 @@ function oportunidad(r, d){
 }
 const AGCOLS = [['Colas', R => R.vol.colas], ['MO', R => R.vol.mo], ['Pepsi 1', 'Cob. Pepsi 1'], ['Lipton', 'Cob. Lipton'], ['Gatorade', 'Cob. Gatorade'], ['Sal.', 'TU5 Salutaris'], ['IC', 'TU5 Ice Cool'], ['ETP', 'ETP auditorías'], ['Únicos', 'ETP únicos'], ['D. Oro', 'Desafío Oro'], ['D. Pepsi', 'Desafío Pepsi'], ['CyG', 'Compra y Gana']]
   .map(([n, f]) => [n, typeof f === 'function' ? f : R => R.ind.find(x => x.et === f)]);
+function vAgOpp(){
+  const ds = elDia();
+  const ops = D.ranking.map(x => { const R = D.rutas[x.ruta], o = oppRuta(R, dia); return {r: x.ruta, R, ...o, score: o.t.cu + o.t.mu}; }).sort((a, b) => b.score - a.score);
+  const mes = D.ranking.map(x => oppRuta(D.rutas[x.ruta], null).t).reduce((a, t) => (a.cu += t.cu, a.ca += t.ca, a.mu += t.mu, a.ma += t.ma, a), {cu: 0, ca: 0, mu: 0, ma: 0});
+  const dt = ops.reduce((a, o) => (a.cu += o.t.cu, a.ca += o.t.ca, a.mu += o.t.mu, a.ma += o.t.ma, a.n += o.L.length, a), {cu: 0, ca: 0, mu: 0, ma: 0, n: 0});
+  const sum = f => D.ranking.reduce((s, x) => s + (num(f(D.rutas[x.ruta])) || 0), 0);
+  const cm = sum(R => R.vol.colas.meta), cr = sum(R => R.vol.colas.real), cn = sum(R => R.vol.colas.nec);
+  const drill = o => { if (abierto !== o.r) return '';
+    return `<div class="drill"><h3>A QUIÉN VISITAR CON ${esc(o.R.ev.toUpperCase())} (top 10 por cajas)</h3>${o.L.slice(0, 10).map(({c, g}) => `<div class="opc"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)}</small></div>${tablaCli(c, g)}</div>`).join('') || '<div class="mini">Sin clientes ese día</div>'}
+     <button class="open" data-r="${esc(o.r)}" data-ficha="1">Ver ficha de ${esc(o.R.ev)}</button></div>`; };
+  return `<h2>AGENCIA <span>${DIAS[dia.getDay()]} ${dia.getDate()} dic</span></h2>${diasBtns(ds)}
+   <div class="kpi"><div class="n"><b>${fmt(dt.cu)}</b><small>cajas Colas para su U3M (clientes de ese día)</small></div><div><b>${fmt(dt.mu)}</b><small>cajas M. Oro para su U3M (ese día)</small></div>
+    <div><b>${fmt(dt.ca)}</b><small>Colas vs dic 2025 (ese día)</small></div><div><b>${fmt(cn)}</b><small>Nec. Colas al día (120%)</small></div><div><b>${cm ? Math.round(cr / cm * 100) : 0}%</b><small>Colas ${fmt(cr)} de ${fmt(cm)}</small></div></div>
+   <div class="tot">En todo el mes, la agencia tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar para que cada cliente llegue a su U3M. Vs dic 2025: <b>${fmt(mes.ca)}</b> de Colas y <b>${fmt(mes.ma)}</b> de Marcas Oro.</div>
+   <h2>CON QUIÉN SALIR A RUTA <span>más cajas en juego ese día</span></h2>
+   ${ops.map((o, i) => `<button class="go" data-go="${esc(o.r)}" aria-expanded="${abierto === o.r}"><div class="ps">${i + 1}</div>
+     <div class="nm">${esc(o.R.ev)} · ${esc(o.r)}<small>${o.L.length} clientes de visita · Colas −${fmt(o.t.cu)} vs U3M / −${fmt(o.t.ca)} vs AA · M. Oro −${fmt(o.t.mu)} vs U3M · Nec. Colas ${esc(o.R.vol.colas.nec || '✓')}</small></div>
+     <div class="sc"><b>${fmt(o.score)}</b><small>CJS EN JUEGO</small></div></button>${drill(o)}`).join('')}
+   <p class="legend">Cajas en juego = Colas + Marcas Oro que les faltan a los clientes que esa ruta visita ese día para llegar a su promedio U3M. Toca una ruta para ver a quién visitar y negociar. Datos del MP del día.</p>`;
+}
 function vAg(){
+  if (D.ranking.some(x => D.rutas[x.ruta]?.sug?.[0]?.co)) return vAgOpp() + vAgStatus();
   const ds = elDia(), l = LET[dia.getDay()];
   const ops = D.ranking.map(x => oportunidad(x.ruta, dia)).sort((a, b) => b.score - a.score);
   const sum = f => D.ranking.reduce((s, x) => s + (num(f(D.rutas[x.ruta])) || 0), 0);
@@ -482,7 +545,10 @@ function vAg(){
      <div class="sc"><b>${o.score}</b><small>CJS EN JUEGO</small></div></button>${drill(o)}`).join('')}
    <p class="legend">Cajas en juego = extra de la lista única de Colas de ese día + lo que perdieron los caídos que se visitan ese día ÷ sus visitas del mes (SUPUESTO: recuperar 1 visita de su caída). Caído = cae en AA y en U3M (tu definición). Clientes por frecuencia del MP 8 dic. Toca una ruta para ver a quién visitar.</p>
    ${AG ? '' : '<div class="warn">No llegaron los datos de clientes por frecuencia y caídos en esta actualización.</div>'}
-   <h2>STATUS POR RUTA <span>Alc. con mapa de calor · toca para abrir</span></h2>
+` + vAgStatus();
+}
+function vAgStatus(){
+  return `<h2>STATUS POR RUTA <span>Alc. con mapa de calor · toca para abrir</span></h2>
    <div class="tbl scroll"><table class="heat"><thead><tr><th>EV</th>${AGCOLS.map(c => `<th>${esc(c[0])}</th>`).join('')}<th>Pond.</th></tr></thead><tbody>
    ${D.ranking.map(x => { const R = D.rutas[x.ruta]; return `<tr data-r="${esc(x.ruta)}" data-ficha="1"><td>${esc(R.ev)}<small>${esc(x.pos)}°</small></td>${AGCOLS.map(c => { const v = c[1](R); return `<td>${v ? `<span class="pill" style="background:${hex(v.c_alc)}">${esc(v.alc)}</span>` : '—'}</td>`; }).join('')}<td><b>${esc(x.pond)}</b></td></tr>`; }).join('')}
    </tbody></table></div>
@@ -544,7 +610,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082111';
+const AK = 'mr_auth', BUILD = '202612082252';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
