@@ -355,7 +355,7 @@ function vHoy(){
    <div class="card prog"><div class="t"><span>Colas diciembre</span><span>${esc(C.real)} de ${esc(C.meta)} · ${esc(C.alc)}</span></div>
     <div class="track" role="img" aria-label="Avance de Colas hacia el 120%"><span class="ex" style="left:${pr}%;width:${Math.max(0, p120 - pr)}%"></span><i style="width:${pr}%"></i>
      <span class="mk" style="left:${p100}%">100%</span><span class="mk q" style="left:${p120}%">120% · Q1,000</span></div>
-    <p>${falt ? `Te faltan <b>${fmt(falt)} cajas</b> para el 120%: <b>${esc(C.nec)} al día</b>. Tendencia ${esc(C.tend)}.` : '<b>¡Ya llegaste al 120%!</b> Cada caja suma al ranking.'}</p></div>
+    <p>${falt ? `Te faltan <b>${fmt(falt)} cajas</b> para estar al 120%: <b>${esc(C.nec)} al día</b>. Tendencia ${esc(C.tend)}.` : '<b>¡Ya llegaste al 120%!</b> Cada caja suma al ranking.'}</p></div>
    <h2>MIS ORIENTACIONES DE HOY</h2>` + R.ori.map((o, i) => `<div class="ori"><div class="i">${i + 1}</div>
     <div class="b"><b>${esc(o.val)}</b><small>${esc(o.unidad)}</small></div>
     <p>${o.logo && LOGO[o.logo] ? `<img src="${LOGO[o.logo]}" alt="">` : ''}${esc(o.texto)}</p></div>`).join('') +
@@ -610,7 +610,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082301';
+const AK = 'mr_auth', BUILD = '202612082305';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
