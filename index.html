@@ -152,6 +152,7 @@ tr[data-r]{cursor:pointer}
 .bqr .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #EEF2F6;cursor:pointer}.bqr .it:last-child{border-bottom:0}.bqr .it:active{background:#E6F5FB}
 .bqr .it b{font-size:14px;font-weight:900;color:var(--navy)}.bqr .it b mark{background:#CDEFFB;color:inherit;border-radius:3px}.bqr .it small{display:block;font-size:11px;color:var(--mute);font-weight:700}.bqr .it .g{font-size:12px;font-weight:900;color:#C0392B;white-space:nowrap}.bqf{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.bqf button{border:2px solid #D5DEE8;background:var(--card);color:var(--navy);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:900;cursor:pointer}.bqf button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 .bqr .it .fq{display:inline-block;background:var(--navy);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:900;margin-right:4px}
+.ord{display:flex;align-items:center;gap:6px;margin:8px 0 2px;flex-wrap:wrap}.ord small{font-size:11px;font-weight:900;color:var(--mute);letter-spacing:.06em;margin-right:2px}.ord button{border:2px solid var(--cyan);background:var(--card);color:var(--navy);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:900;cursor:pointer}.ord button[aria-pressed=true]{background:var(--cyan);color:#fff}.pc{color:#B26B00}
 .bqr .no{padding:12px 14px;font-size:13px;color:var(--mute);font-weight:700}
 .ov{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 30px}
 .ov .hbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
@@ -446,10 +447,18 @@ function vSug(R, d){
 const gap = c => { const co = c.co || [0, c.pu || 0, 0], m = c.m || [0, 0, 0];
   return {cu: Math.max(0, co[1] - co[2]), ca: Math.max(0, co[0] - co[2]), mu: Math.max(0, m[1] - m[2]), ma: Math.max(0, m[0] - m[2])}; };
 const n1 = x => x >= 100 ? fmt(x) : (Math.round(x * 10) / 10).toLocaleString('en-US');
-function oppRuta(R, d){
+let ORD = 'co';  // Sebas 9 dic: ordenar la lista por Colas (default, HAZ #2) · M. Oro · Coberturas
+function covScore(R, c){  // coberturas pendientes; las que pide su orientación del día pesan x3
+  const ori = sinT((R.ori || []).map(o => (o.unidad || '') + ' ' + (o.texto || '')).join(' '));
+  return coberturas(c).filter(x => x.ok === false).reduce((s, x) => s + (ori.includes(sinT(x.n)) ? 3 : 1), 0);
+}
+function oppRuta(R, d, ord){
   const L = (R.sug || []).filter(c => !d || (c.f && toca(c.f, d))).map(c => ({c, g: gap(c)}));
   const t = L.reduce((a, x) => (a.cu += x.g.cu, a.ca += x.g.ca, a.mu += x.g.mu, a.ma += x.g.ma, a), {cu: 0, ca: 0, mu: 0, ma: 0});
-  L.sort((a, b) => (b.g.cu + b.g.mu) - (a.g.cu + a.g.mu) || (b.g.ca + b.g.ma) - (a.g.ca + a.g.ma));
+  if (ord === 'co') L.sort((a, b) => b.g.cu - a.g.cu || b.g.ca - a.g.ca || b.g.mu - a.g.mu);
+  else if (ord === 'mo') L.sort((a, b) => b.g.mu - a.g.mu || b.g.ma - a.g.ma || b.g.cu - a.g.cu);
+  else if (ord === 'cob') { L.forEach(x => x.k = covScore(R, x.c)); L.sort((a, b) => b.k - a.k || (b.g.cu + b.g.mu) - (a.g.cu + a.g.mu)); }
+  else L.sort((a, b) => (b.g.cu + b.g.mu) - (a.g.cu + a.g.mu) || (b.g.ca + b.g.ma) - (a.g.ca + a.g.ma));
   return {L, t};
 }
 function tablaCli(c, g){
@@ -459,20 +468,20 @@ function tablaCli(c, g){
    <tr><td><b>M. Oro</b></td><td>${n1(m[0])}</td><td>${n1(m[1])}</td><td><b>${n1(m[2])}</b></td>${td(g.mu)}${td(g.ma)}</tr></tbody></table>`;
 }
 function vCliOpp(){
-  const R = D.rutas[ruta], ds = elDia(), {L, t} = oppRuta(R, dia), mes = oppRuta(R, null).t;
+  const R = D.rutas[ruta], ds = elDia(), {L, t} = oppRuta(R, dia, ORD), mes = oppRuta(R, null).t;
   const extra = Object.fromEntries((R.clientes || []).map(c => [String(c.cod), c]));
   const hechos = L.filter(x => store.get(vkey(ruta, dia, x.c.c))).length;
-  const card = ({c, g}) => { const ok = !!store.get(vkey(ruta, dia, c.c)), lu = extra[c.c], cov = sugerir(R, c, dia).filter(x => x.k !== 'v');
-    return `<div class="opc ${ok ? 'ok' : ''}" data-fc="${esc(c.c)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}</small></div>
+  const card = ({c, g, k}) => { const ok = !!store.get(vkey(ruta, dia, c.c)), lu = extra[c.c], cov = sugerir(R, c, dia).filter(x => x.k !== 'v');
+    return `<div class="opc ${ok ? 'ok' : ''}" data-fc="${esc(c.c)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}${ORD === 'cob' ? ` · <b class="pc">${coberturas(c).filter(x => x.ok === false).length} coberturas pendientes</b>` : ''}</small></div>
      ${tablaCli(c, g)}
      ${cov.length || lu?.hoy ? `<div class="sg"><small>OFRÉCELE</small>${lu?.hoy ? `<span class="v">Navidad +${esc(lu.hoy)} cjs Colas</span>` : ''}${chips(cov, 3)}</div>${cov.length > 3 ? `<details><summary>+${cov.length - 3} más</summary><div class="mas">${cov.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}` : ''}
      <div class="nx"><span class="ver">Ver ficha del cliente ›</span><button class="chk" data-c="${esc(c.c)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
-  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${buscador([ruta], 'Buscar cliente: código SAP o nombre')}${diasBtns(ds)}
+  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${buscador([ruta], 'Buscar cliente: código SAP o nombre')}${diasBtns(ds)}<div class="ord"><small>ORDENAR POR</small>${[['co', 'Colas'], ['mo', 'M. Oro'], ['cob', 'Coberturas']].map(([k, n]) => `<button type="button" data-ord="${k}" aria-pressed="${ORD === k}">${n}</button>`).join('')}</div>
    <div class="sum"><div class="x"><b>${fmt(t.cu)}</b><small>cajas Colas para su U3M</small></div><div><b>${fmt(t.mu)}</b><small>cajas M. Oro para su U3M</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>
    <div class="tot">Este ${esc(DIAS[dia.getDay()])} visitas <b>${L.length} clientes</b>. Vs su compra de dic 2025 les faltan <b>${fmt(t.ca)} cajas de Colas</b> y <b>${fmt(t.ma)} de Marcas Oro</b>.<br>En todo el mes, tu ruta tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar vs U3M (vs AA: ${fmt(mes.ca)} y ${fmt(mes.ma)}).</div>
    ${L.length ? L.slice(0, 30).map(card).join('') : `<div class="empty">Este día no tienes clientes de visita.</div>`}
    ${L.length > 30 ? `<details><summary>Ver los otros ${L.length - 30} clientes</summary>${L.slice(30).map(card).join('')}</details>` : ''}
-   <p class="legend">Ordenados por oportunidad: los que más cajas de Colas + Marcas Oro les faltan para llegar a su promedio, primero. DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · Vs U3M / Vs AA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
+   <p class="legend">Ordenar por: Colas o M. Oro = primero los clientes a los que más cajas les faltan de esa categoría para llegar a su U3M; Coberturas = primero los que tienen más coberturas pendientes (las de tus orientaciones del día pesan triple). DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · Vs U3M / Vs AA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
 }
 
 /* ---------- BUSCADOR DE CLIENTES (Sebas 9 dic): por código SAP o por palabra del nombre, sin tildes ni mayúsculas, sugiere mientras escribe ---------- */
@@ -664,6 +673,7 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g){ abierto = abierto === g.dataset.go ? null : g.dataset.go; render(); return; }
   const r = e.target.closest('[data-r]'); if (r){ if (vista === 'ag' || vista === 'uso' || r.classList.contains('rk') || r.tagName === 'TR' || r.classList.contains('open')){ vista = 'hoy'; scrollTo(0, 0); } setRuta(r.dataset.r); return; }
   const t = e.target.closest('.tabs button'); if (t){ if (t.dataset.v === 'uso') USO = null; vista = t.dataset.v; store.set('ev_vista', vista); log('tab', tabNom[vista]); render(); scrollTo(0, 0); return; }
+  const od = e.target.closest('[data-ord]'); if (od){ ORD = od.dataset.ord; log('ordenar', ORD); render(); return; }
   const d = e.target.closest('[data-d]'); if (d){ const [y, m, dd] = d.dataset.d.split('-').map(Number); dia = new Date(y, m - 1, dd); log('día', lbl(dia)); render(); }
 });
 addEventListener('hashchange', () => { const m = /^#r(\d{6})$/.exec(location.hash); if (m && D && !D.trade && m[1] !== ruta) setRuta(m[1]); });
@@ -699,7 +709,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082334';
+const AK = 'mr_auth', BUILD = '202612082353';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
