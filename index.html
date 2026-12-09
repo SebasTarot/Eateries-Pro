@@ -479,7 +479,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth';
+const AK = 'mr_auth', BUILD = '202612082044';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
@@ -516,7 +516,7 @@ function login(msg){
    <h2>TU PIN</h2><input class="pin" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" placeholder="••••••" aria-label="Tu PIN de 6 dígitos">
    <button class="entrar" id="go" ${quien ? '' : 'disabled'}>Entrar</button><div class="err" id="err">${esc(msg || '')}</div>
    ${standalone() ? '' : ios ? `<div class="inst">📲<span>Instálala: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</span></div>` : `<div class="inst">📲<span>Instala Eateries Pro en tu celular.</span><button id="instalar" ${promptInst ? '' : 'hidden'}>Instalar</button></div>`}
-   <p class="legend">Tu PIN de 6 dígitos te lo da tu jefe. Por seguridad se pide cada vez que abres la app. Datos de la matinal del ${esc(META?.fecha_txt || '')}.</p></div>`;
+   <p class="legend">Tu PIN de 6 dígitos te lo da tu jefe. Por seguridad se pide cada vez que abres la app. Datos de la matinal del ${esc(META?.fecha_txt || '')}.</p><p class="legend" style="text-align:center;opacity:.7">Versión ${BUILD}</p></div>`;
 }
 document.addEventListener('click', async e => {
   const q = e.target.closest('[data-q]'); if (q){ quien = q.dataset.q; const v = $('#pin')?.value || ''; login(); $('#pin').value = v; $('#pin').focus(); return; }
@@ -550,14 +550,23 @@ document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.
   }
   try { META = await (await fetch('data/meta.json?t=' + Date.now(), {cache: 'no-store'})).json(); } catch(e) { META = null; }
   // Seguridad (Sebas 9 dic): el PIN se pide SIEMPRE al abrir y al volver a la app. Solo se recuerda quién es, nunca el PIN.
+  // Si el celular quedó con una versión vieja guardada, forzar la nueva (una sola vez por versión).
+  if (META?.build && META.build !== BUILD && sessionStorage.getItem('mr_rel') !== META.build) {
+    sessionStorage.setItem('mr_rel', META.build);
+    try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch(e) {}
+    location.reload(); return;
+  }
   store.del(AK); enviar();
   quien = store.get('mr_quien'); if (quien && !quien.startsWith('g:') && !(META?.rutas || []).some(x => x.ruta === quien)) quien = null;
   // Bloqueo al salir (iPhone instalado no siempre avisa): se bloquea con cualquier señal de salida y,
   // al volver, si el "latido" se detuvo (la app estuvo en segundo plano), se bloquea antes de mostrar nada.
   const bloquear = () => { if (D) { log('salida', ''); enviar(); QUIEN = null; UK = null; document.body.classList.remove('uso'); D = null; AG = null; quien = store.get('mr_quien') || quien; login(); } };
-  let latido = Date.now(); setInterval(() => { latido = Date.now(); }, 500);
+  // Latido: si entre dos ticks pasaron >2 s, la app estuvo congelada en segundo plano (iOS congela los timers) → se bloquea.
+  // No depende de que iOS mande ningún evento.
+  let latido = Date.now();
+  setInterval(() => { const n = Date.now(); if (n - latido > 2000) bloquear(); latido = n; }, 500);
   const salir = () => { latido = 0; bloquear(); };
-  const volver = () => { if (Date.now() - latido > 1500) bloquear(); latido = Date.now(); };
+  const volver = () => { if (Date.now() - latido > 2000) bloquear(); latido = Date.now(); };
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' ? salir() : volver());
   addEventListener('pagehide', salir); addEventListener('blur', salir); document.addEventListener('freeze', salir);
   addEventListener('pageshow', volver); addEventListener('focus', volver); document.addEventListener('resume', volver);
