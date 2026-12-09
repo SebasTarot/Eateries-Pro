@@ -153,7 +153,7 @@ tr[data-r]{cursor:pointer}
 .tabs button{border:0;background:none;padding:8px 2px 10px;min-height:60px;cursor:pointer;font-size:12px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-selected=true]{color:var(--cyan)}
-.tabs .own{display:none}.owner .tabs .own{display:flex}
+.tabs .own{display:none}.owner .tabs .own{display:flex}.tabs .usot,.owner .tabs .usot{display:none}.uso .tabs .usot{display:flex}
 body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}body.locked header{padding-bottom:12px}
 .load{padding:60px 20px;text-align:center;color:var(--mute)}
 .salir{border:1px solid #2C4A6E;background:#16365A;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900;cursor:pointer;margin-left:6px}
@@ -191,6 +191,7 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
   <button role="tab" id="t-cli" data-v="cli"><svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9h18v11H3zM9 20v-6h6v6"/></svg>Clientes</button>
   <button role="tab" id="t-rk" data-v="rk"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg>Ranking</button>
   <button role="tab" id="t-ag" data-v="ag" class="own"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Agencia</button>
+  <button role="tab" id="t-uso" data-v="uso" class="usot"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Uso</button>
   
 </div></nav>
 <script>
@@ -203,7 +204,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 const ABR = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], LET = ['', 'L','M','R','J','V','S'];
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const LOGO = {pepsi: 'pepsi.png', salutaris: 'salutaris.png'};
-const VISTAS = ['hoy','num','cli','rk','ag'];
+const VISTAS = ['hoy','num','cli','rk','ag','uso'];
 const tabNom = {hoy: 'Hoy', num: 'Números', cli: 'Clientes', rk: 'Ranking', ag: 'Agencia', uso: 'Uso'};
 let ROL = '', D = null, ruta = null, vista = 'hoy', dia = null, owner = false, AG = null, abierto = null, META = null, quien = null;
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -226,7 +227,70 @@ function delDia(R, d){
 const vkey = (r, d, cod) => `mr_v:${r}:${ymd(d)}:${cod}`;
 const saludo = () => { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; };
 
-function log(){}
+/* ---------- ANALÍTICA DE USO (Supabase: la app solo puede ESCRIBIR; leer exige la clave del jefe) ---------- */
+const SB = {url: '', key: ''};
+const SB_ON = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SB.url) && SB.key.length > 20;
+const sbH = () => Object.assign({apikey: SB.key, 'Content-Type': 'application/json'}, SB.key.startsWith('eyJ') ? {Authorization: 'Bearer ' + SB.key} : {});
+const EQUIPO = () => (/iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'iPhone' : /Android/i.test(navigator.userAgent) ? 'Android' : 'PC') + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ' · app' : ' · navegador');
+let SES = null, QUIEN = null, NOMBRE = null, COLA = [], UK = null, USO = null;
+function evento(quien, nombre, tipo, det){
+  if (!SB_ON) return;
+  COLA.push({ts: new Date().toISOString(), sesion: SES, quien: String(quien || '?').slice(0, 40), nombre: String(nombre || '').slice(0, 60), tipo, detalle: String(det ?? '').slice(0, 120), equipo: EQUIPO()});
+  clearTimeout(evento.t); evento.t = setTimeout(enviar, 1500);
+}
+function log(tipo, det){ if (QUIEN) evento(QUIEN, NOMBRE, tipo, det); }
+function enviar(){
+  if (!SB_ON) return; let pend = []; try { pend = JSON.parse(store.get('mr_cola') || '[]'); } catch(e) {}
+  pend = pend.concat(COLA).slice(-300); COLA = []; if (!pend.length) return;
+  store.set('mr_cola', JSON.stringify(pend));
+  fetch(SB.url + '/rest/v1/eventos', {method: 'POST', keepalive: true, headers: {...sbH(), Prefer: 'return=minimal'}, body: JSON.stringify(pend)})
+    .then(r => { if (r.ok) store.del('mr_cola'); }).catch(() => {});
+}
+async function cargarUso(){
+  try {
+    const r = await fetch(SB.url + '/rest/v1/rpc/uso', {method: 'POST', headers: sbH(), body: JSON.stringify({p_clave: UK, p_desde: new Date(Date.now() - 30 * 864e5).toISOString()})});
+    if (!r.ok) throw new Error(r.status);
+    USO = (await r.json()).map(e => ({...e, t: Date.parse(e.ts)}));
+  } catch(e) { USO = {error: 1}; }
+  if (vista === 'uso') render();
+}
+function vUso(){
+  if (!SB_ON) return `<h2>USO DE LA APP</h2><div class="empty">El registro de uso todavía no está conectado.</div>`;
+  if (!USO){ cargarUso(); return `<h2>USO DE LA APP</h2><div class="load">Leyendo el registro…</div>`; }
+  if (USO.error) return `<h2>USO DE LA APP</h2><div class="empty">No pude leer el registro. Revisa la señal e intenta de nuevo.</div>`;
+  const now = Date.now(), d0 = hoyL().getTime(), d7 = now - 7 * 864e5;
+  const ses = {}; USO.forEach(e => { if (!e.sesion) return; const x = ses[e.sesion] ||= {quien: e.quien, nombre: e.nombre, equipo: e.equipo, t0: e.t, t1: e.t, n: 0};
+    x.t0 = Math.min(x.t0, e.t); x.t1 = Math.max(x.t1, e.t); x.n++; });
+  const S = Object.values(ses), hoy = S.filter(s => s.t0 >= d0), sem = S.filter(s => s.t0 >= d7);
+  const evs = (META?.rutas || []).filter(x => !D?.rutas || D.rutas[x.ruta]);
+  const evHoy = new Set(hoy.map(s => s.quien));
+  const mins = sem.length ? Math.round(sem.reduce((a, s) => a + (s.t1 - s.t0), 0) / sem.length / 6e4 * 10) / 10 : 0;
+  const hrs = Array(24).fill(0); sem.forEach(s => hrs[new Date(s.t0).getHours()]++); const hm = Math.max(1, ...hrs);
+  const fila = (id, nom) => { const ss = S.filter(s => s.quien === id), s7 = ss.filter(s => s.t0 >= d7), F = USO.filter(f => f.quien === id && f.t >= d7);
+    const tabs = {}; let marc = 0; F.forEach(f => { if (f.tipo === 'tab') tabs[f.detalle] = (tabs[f.detalle] || 0) + 1; if (f.tipo === 'visitado') marc++; });
+    const top = Object.entries(tabs).sort((a, b) => b[1] - a[1])[0];
+    return {nom, ult: ss.length ? Math.max(...ss.map(s => s.t1)) : null, n7: s7.length, dias: new Set(s7.map(s => new Date(s.t0).toDateString())).size,
+      top: top ? top[0] : '—', marc, eq: [...new Set(ss.map(s => s.equipo))].join(', ') || '—'}; };
+  const P = evs.map(x => fila(x.ruta, x.ev)).sort((a, b) => (b.ult || 0) - (a.ult || 0));
+  const G = (META?.gestores || []).map(g => fila('g:' + g.id, g.nombre));
+  const fallos = USO.filter(f => f.tipo === 'pin_fallido' && f.t >= d7), fq = {}; fallos.forEach(f => fq[f.nombre || f.quien] = (fq[f.nombre || f.quien] || 0) + 1);
+  const sin = evs.filter(x => !evHoy.has(x.ruta));
+  const hace = t => { if (!t) return 'nunca'; const m = Math.round((now - t) / 6e4); return m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
+  const hora = t => new Date(t).toLocaleString('es-GT', {weekday: 'short', hour: '2-digit', minute: '2-digit'});
+  const tabla = (R, t) => `<div class="tbl scroll"><table><thead><tr><th>${t}</th><th>Última vez</th><th>Aperturas</th><th>Días</th><th>Más usa</th><th>Visitados</th><th>Equipo</th></tr></thead><tbody>
+    ${R.map(p => `<tr><td>${esc(p.nom)}</td><td class="${p.ult && now - p.ult < 864e5 ? 'g' : 'r'}"><b>${esc(hace(p.ult))}</b></td><td>${p.n7}</td><td>${p.dias}/7</td><td>${esc(p.top)}</td><td>${p.marc}</td><td>${esc(p.eq)}</td></tr>`).join('')}</tbody></table></div>`;
+  const feed = USO.filter(f => f.tipo !== 'salida').slice(0, 30);
+  return `<h2>USO DE LA APP <span>se actualiza al abrir esta pestaña</span></h2>
+   <div class="kpi"><div class="n"><b>${evs.filter(x => evHoy.has(x.ruta)).length}/${evs.length}</b><small>EV que abrieron hoy</small></div><div><b>${hoy.length}</b><small>aperturas hoy</small></div><div><b>${sem.length}</b><small>aperturas 7 días</small></div><div><b>${mins}</b><small>min promedio por apertura</small></div></div>
+   ${sin.length ? `<div class="warn"><b>No han abierto hoy:</b> ${sin.map(x => esc(x.ev)).join(', ')}</div>` : ''}
+   ${fallos.length ? `<div class="warn"><b>PIN equivocado (7 días):</b> ${Object.entries(fq).map(([k, v]) => `${esc(k)} ${v}`).join(' · ')}</div>` : ''}
+   <h2>A QUÉ HORA LA ABREN <span>últimos 7 días</span></h2>
+   <div class="card"><div class="hrs">${hrs.map((h, i) => `<div style="height:${h / hm * 100}%" title="${i}:00 · ${h}"></div>`).join('')}</div><div class="hrl">${hrs.map((h, i) => `<span>${i % 3 ? '' : i}</span>`).join('')}</div></div>
+   <h2>POR EV <span>últimos 7 días</span></h2>${tabla(P, 'EV')}
+   <h2>SUPERVISIÓN <span>últimos 7 días</span></h2>${tabla(G, 'Acceso')}
+   <h2>ÚLTIMOS CLICS</h2><div class="card feed">${feed.map(f => `<div class="mini"><span><b>${esc(f.nombre || f.quien)}</b> · ${esc(f.tipo)} ${esc(f.detalle)}</span><span>${esc(hora(f.t))}</span></div>`).join('') || '<div class="mini">Todavía no hay registros.</div>'}</div>
+   <p class="legend">Cada apertura = una entrada con PIN. Se registra quién entró, a qué hora, desde qué equipo, qué pestañas abrió y a qué le dio clic. No se registra el PIN ni datos de clientes.</p>`;
+}
 
 /* ---------- encabezado ---------- */
 const agPond = () => { const v = D.ranking.map(x => num(x.pond)).filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) + '%' : '—'; };
@@ -366,11 +430,11 @@ function vAg(){
 
 function render(){
   if (!D || D.trade) return;
-  if (!owner && vista === 'ag') vista = 'hoy';
+  if ((!owner && vista === 'ag') || (!UK && vista === 'uso')) vista = 'hoy';
   $('#app').classList.toggle('wide', vista === 'ag' || vista === 'uso');
   header();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === vista));
-  const html = {hoy: vHoy, num: vNum, cli: vCli, rk: vRk, ag: vAg}[vista]();
+  const html = {hoy: vHoy, num: vNum, cli: vCli, rk: vRk, ag: vAg, uso: vUso}[vista]();
   $('#main').innerHTML = `<div class="fade">${html}<p class="foot">Datos de la matinal del ${esc(D.fecha_txt)} (mismos números y cálculos). Clientes: lista Jarvis + El Chef ${esc(D.clientes_fuente)}. Actualizado ${esc(D.generado)}.</p></div>`;
 }
 function setRuta(r){ if (!D.rutas[r]) return; ruta = r; store.set('ev_ruta', r); if (location.hash !== '#r' + r) history.replaceState(null, '', '#r' + r); log('ruta', D.rutas[r].ev); render(); }
@@ -379,7 +443,7 @@ document.addEventListener('click', e => {
   const k = e.target.closest('.chk'); if (k){ const key = vkey(ruta, dia, k.dataset.c); if (store.get(key)) store.del(key); else { store.set(key, '1'); log('visitado', k.dataset.c); } render(); return; }
   const g = e.target.closest('[data-go]'); if (g){ abierto = abierto === g.dataset.go ? null : g.dataset.go; render(); return; }
   const r = e.target.closest('[data-r]'); if (r){ if (vista === 'ag' || vista === 'uso' || r.classList.contains('rk') || r.tagName === 'TR' || r.classList.contains('open')){ vista = 'hoy'; scrollTo(0, 0); } setRuta(r.dataset.r); return; }
-  const t = e.target.closest('.tabs button'); if (t){ vista = t.dataset.v; store.set('ev_vista', vista); log('tab', tabNom[vista]); render(); scrollTo(0, 0); return; }
+  const t = e.target.closest('.tabs button'); if (t){ if (t.dataset.v === 'uso') USO = null; vista = t.dataset.v; store.set('ev_vista', vista); log('tab', tabNom[vista]); render(); scrollTo(0, 0); return; }
   const d = e.target.closest('[data-d]'); if (d){ const [y, m, dd] = d.dataset.d.split('-').map(Number); dia = new Date(y, m - 1, dd); log('día', lbl(dia)); render(); }
 });
 addEventListener('hashchange', () => { const m = /^#r(\d{6})$/.exec(location.hash); if (m && D && !D.trade && m[1] !== ruta) setRuta(m[1]); });
@@ -429,6 +493,11 @@ async function entrar(a){
   const j = await descifrar(a.tipo === 'g' ? `data/g_${a.id}.json` : `data/r${a.ruta}.json`, a.pin);
   owner = a.tipo === 'g'; const G = (META?.gestores || []).find(g => g.id === a.id); ROL = G ? `${G.rol} ${G.nombre}`.toUpperCase() : 'SUPERVISIÓN'; document.body.classList.toggle('owner', owner);
   document.body.classList.toggle('trade', !!j.T);
+  UK = j.uk || null; USO = null; document.body.classList.toggle('uso', !!UK);
+  SES = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+  QUIEN = a.tipo === 'g' ? 'g:' + a.id : a.ruta;
+  NOMBRE = a.tipo === 'g' ? (G ? `${G.rol} · ${G.nombre}` : a.id) : ((META?.rutas || []).find(x => x.ruta === a.ruta)?.ev || a.ruta);
+  log('entrada', NOMBRE);
   if (j.T){ D = {trade: 1}; $('#upd').textContent = j.T.fecha_txt; $('#app').classList.add('wide'); vTrade(j.T); }
   else if (owner){ AG = j.agencia; j.D && cargar(j.D); } else { if (!location.hash) history.replaceState(null, '', '#r' + a.ruta); store.set('ev_ruta', a.ruta); cargar(j); }
   $('#salir').hidden = false; document.body.classList.remove('locked');
@@ -452,7 +521,7 @@ function login(msg){
 document.addEventListener('click', async e => {
   const q = e.target.closest('[data-q]'); if (q){ quien = q.dataset.q; const v = $('#pin')?.value || ''; login(); $('#pin').value = v; $('#pin').focus(); return; }
   if (e.target.closest('#instalar') && promptInst){ promptInst.prompt(); promptInst = null; e.target.hidden = true; return; }
-  if (e.target.closest('#salir')){ store.del('mr_quien'); D = null; AG = null; quien = null; history.replaceState(null, '', location.pathname); login(); return; }
+  if (e.target.closest('#salir')){ log('salida', 'botón Salir'); enviar(); QUIEN = null; UK = null; document.body.classList.remove('uso'); store.del('mr_quien'); D = null; AG = null; quien = null; history.replaceState(null, '', location.pathname); login(); return; }
   if (e.target.closest('#go')){
     const pin = $('#pin').value, a = quien.startsWith('g:') ? {tipo: 'g', id: quien.slice(2), pin} : {tipo: 'ev', ruta: quien, pin};
     if (!/^\d{6}$/.test(pin.trim())) { $('#err').textContent = 'El PIN son 6 números.'; return; }
@@ -462,6 +531,7 @@ document.addEventListener('click', async e => {
     try { await entrar(a); store.set('mr_quien', quien); store.del('mr_bloq'); }
     catch(err){
       if (String(err.message) === 'red') return login('Sin conexión. Intenta de nuevo.');
+      evento(quien, quien.startsWith('g:') ? quien.slice(2) : ((META?.rutas || []).find(x => x.ruta === quien)?.ev || quien), 'pin_fallido', ''); enviar();
       B.n++; if (B.n >= 5) { B.t = Date.now() + 5 * 60000 * Math.pow(2, Math.floor(B.n / 5) - 1); }
       store.set('mr_bloq', JSON.stringify(B));
       login(B.n >= 5 && B.n % 5 === 0 ? 'Demasiados intentos. Espera unos minutos.' : 'PIN incorrecto. Revísalo con tu jefe.');
@@ -480,11 +550,11 @@ document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.
   }
   try { META = await (await fetch('data/meta.json?t=' + Date.now(), {cache: 'no-store'})).json(); } catch(e) { META = null; }
   // Seguridad (Sebas 9 dic): el PIN se pide SIEMPRE al abrir y al volver a la app. Solo se recuerda quién es, nunca el PIN.
-  store.del(AK);
+  store.del(AK); enviar();
   quien = store.get('mr_quien'); if (quien && !quien.startsWith('g:') && !(META?.rutas || []).some(x => x.ruta === quien)) quien = null;
   // Bloqueo al salir (iPhone instalado no siempre avisa): se bloquea con cualquier señal de salida y,
   // al volver, si el "latido" se detuvo (la app estuvo en segundo plano), se bloquea antes de mostrar nada.
-  const bloquear = () => { if (D) { D = null; AG = null; quien = store.get('mr_quien') || quien; login(); } };
+  const bloquear = () => { if (D) { log('salida', ''); enviar(); QUIEN = null; UK = null; document.body.classList.remove('uso'); D = null; AG = null; quien = store.get('mr_quien') || quien; login(); } };
   let latido = Date.now(); setInterval(() => { latido = Date.now(); }, 500);
   const salir = () => { latido = 0; bloquear(); };
   const volver = () => { if (Date.now() - latido > 1500) bloquear(); latido = Date.now(); };
