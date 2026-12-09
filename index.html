@@ -150,7 +150,9 @@ tr[data-r]{cursor:pointer}
 .bq{position:relative;margin:10px 0 4px}.bq input{width:100%;box-sizing:border-box;border:2px solid #D5DEE8;border-radius:14px;padding:12px 14px 12px 40px;font:inherit;font-size:16px;font-weight:700;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%230F2A47' stroke-width='2.5'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") no-repeat 12px center;color:var(--navy);outline:none}
 .bq input:focus{border-color:var(--cyan)}.bqr{background:var(--card);border-radius:14px;box-shadow:0 6px 18px rgba(15,42,71,.15);overflow:hidden;margin-top:4px}.bqr:empty{display:none}
 .bqr .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #EEF2F6;cursor:pointer}.bqr .it:last-child{border-bottom:0}.bqr .it:active{background:#E6F5FB}
-.bqr .it b{font-size:14px;font-weight:900;color:var(--navy)}.bqr .it b mark{background:#CDEFFB;color:inherit;border-radius:3px}.bqr .it small{display:block;font-size:11px;color:var(--mute);font-weight:700}.bqr .it .g{font-size:12px;font-weight:900;color:#C0392B;white-space:nowrap}.bqr .no{padding:12px 14px;font-size:13px;color:var(--mute);font-weight:700}
+.bqr .it b{font-size:14px;font-weight:900;color:var(--navy)}.bqr .it b mark{background:#CDEFFB;color:inherit;border-radius:3px}.bqr .it small{display:block;font-size:11px;color:var(--mute);font-weight:700}.bqr .it .g{font-size:12px;font-weight:900;color:#C0392B;white-space:nowrap}.bqf{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.bqf button{border:2px solid #D5DEE8;background:var(--card);color:var(--navy);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:900;cursor:pointer}.bqf button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.bqr .it .fq{display:inline-block;background:var(--navy);color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:900;margin-right:4px}
+.bqr .no{padding:12px 14px;font-size:13px;color:var(--mute);font-weight:700}
 .ov{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 30px}
 .ov .hbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
 .ov .hbar b{font-size:18px;font-weight:900}.ov .hbar small{display:block;color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.06em}
@@ -475,10 +477,10 @@ function vCliOpp(){
 
 /* ---------- BUSCADOR DE CLIENTES (Sebas 9 dic): por código SAP o por palabra del nombre, sin tildes ni mayúsculas, sugiere mientras escribe ---------- */
 const sinT = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-let BQ_RUTAS = [];
+let BQ_RUTAS = [], BQ_F = '';  // BQ_F = filtro de frecuencia (Sebas 9 dic: desempatar nombres repetidos entre LJ/MV/RS)
 function buscador(rutas, ph){
   BQ_RUTAS = rutas;
-  return `<div class="bq"><input id="bq" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(ph || 'Buscar cliente por código o nombre')}"><div class="bqr" id="bqr"></div></div>`;
+  return `<div class="bq"><input id="bq" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(ph || 'Buscar cliente por código o nombre')}"><div class="bqf">${[['', 'Todas'], ['LJ', 'LJ'], ['MV', 'MV'], ['RS', 'RS'], ['LMRJVS', 'Diario']].map(([k, t]) => `<button type="button" data-bqf="${k}" aria-pressed="${BQ_F === k}">${t}</button>`).join('')}</div><div class="bqr" id="bqr"></div></div>`;
 }
 function marcar(n, toks){
   const t = sinT(n); let out = '', i = 0; const hits = [];
@@ -493,6 +495,7 @@ function buscar(q){
   if (!toks.length || (toks.length === 1 && toks[0].length < 2)) { box.innerHTML = ''; return; }
   const multi = BQ_RUTAS.length > 1, res = [];
   BQ_RUTAS.forEach(r => (D.rutas[r]?.sug || []).forEach(c => {
+    if (BQ_F && c.f !== BQ_F) return;
     const nn = sinT(c.n); let sc = 0;
     for (const k of toks) {
       if (/^\d+$/.test(k) && c.c.includes(k)) sc += c.c.startsWith(k) ? 30 : 10;
@@ -503,10 +506,13 @@ function buscar(q){
   }));
   res.sort((a, b) => b.sc - a.sc || (gap(b.c).cu + gap(b.c).mu) - (gap(a.c).cu + gap(a.c).mu));
   box.innerHTML = res.length ? res.slice(0, 8).map(({r, c}) => { const g = gap(c), fr = c.f === 'LMRJVS' ? 'Diario' : (c.f || 'sin frec.');
-    return `<div class="it" data-fc="${esc(c.c)}" data-fr="${esc(r)}"><div><b>${marcar(c.n, toks)}</b><small>${esc(c.c)} · ${esc(fr)}${multi ? ' · ' + esc(D.rutas[r].ev) + ' ' + esc(r) : ''}</small></div>${g.cu + g.mu > 0.5 ? `<span class="g">−${fmt(g.cu + g.mu)} cjs</span>` : ''}</div>`; }).join('') + (res.length > 8 ? `<div class="no">${res.length - 8} más: escribe otra palabra para afinar</div>` : '')
-    : `<div class="no">No encontré clientes con “${esc(q.trim())}”</div>`;
+    return `<div class="it" data-fc="${esc(c.c)}" data-fr="${esc(r)}"><div><b>${marcar(c.n, toks)}</b><small><span class="fq">${esc(fr)}</span>${esc(c.c)}${multi ? ' · ' + esc(D.rutas[r].ev) + ' ' + esc(r) : ''}</small></div>${g.cu + g.mu > 0.5 ? `<span class="g">−${fmt(g.cu + g.mu)} cjs</span>` : ''}</div>`; }).join('') + (res.length > 8 ? `<div class="no">${res.length - 8} más: escribe otra palabra para afinar</div>` : '')
+    : `<div class="no">No encontré clientes con “${esc(q.trim())}”${BQ_F ? ' en frecuencia ' + esc(BQ_F === 'LMRJVS' ? 'Diario' : BQ_F) : ''}</div>`;
 }
 document.addEventListener('input', e => { if (e.target.id === 'bq') buscar(e.target.value); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-bqf]'); if (!b) return; e.stopPropagation(); e.preventDefault();
+  BQ_F = b.dataset.bqf; document.querySelectorAll('[data-bqf]').forEach(x => x.setAttribute('aria-pressed', x.dataset.bqf === BQ_F));
+  const i = document.getElementById('bq'); if (i) buscar(i.value); }, true);
 document.addEventListener('keydown', e => { if (e.target.id === 'bq' && e.key === 'Enter') { const f = document.querySelector('#bqr .it'); if (f) { e.preventDefault(); e.target.blur(); f.click(); } } });
 
 /* ---------- FICHA DEL CLIENTE (tocar un cliente): volumen + TODAS las coberturas medidas, cubiertas y pendientes ---------- */
@@ -692,7 +698,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082327';
+const AK = 'mr_auth', BUILD = '202612082328';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
