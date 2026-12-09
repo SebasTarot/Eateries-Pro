@@ -378,31 +378,41 @@ function vHoy(){
 }
 
 /* ---------- NÚMEROS ---------- */
+/* Mapa de calor PROPIO (Sebas 9 dic): en la ficha del EV el color compara sus indicadores entre sí (peor = rojo, mejor = verde),
+   nunca contra otras rutas; 0% siempre rojo. Entre rutas solo en Ranking, Agencia y Trade. */
+const mezcla = (a, b, t) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+function escala(vals){
+  const v = vals.map(num).filter(x => x != null && x > 0), lo = Math.min(...v), hi = Math.max(...v);
+  return x => { const n = num(x); if (n == null) return '#F2F4F7'; if (n <= 0 || !v.length) return '#F8C9C4';
+    const t = hi > lo ? Math.max(0, Math.min(1, (n - lo) / (hi - lo))) : 1; return t < .5 ? mezcla('F8C9C4', 'FFEB9C', t * 2) : mezcla('FFEB9C', 'C6EFCE', (t - .5) * 2); };
+}
+let CAL = x => '#F2F4F7';
 function volCard(t, v, logo){
   return `<div class="vol"><div class="t">${t}${logo ? `<img src="${LOGO[logo]}" alt="">` : ''}</div>
    <div class="kv"><div><small>Meta</small><b>${esc(v.meta)}</b></div><div><small>Real</small><b>${esc(v.real)}</b></div>
-   <div class="h" style="background:${hex(v.c_alc)}"><small>Alc.</small><b>${esc(v.alc)}</b></div>
-   <div class="h" style="background:${hex(v.c_tend)}"><small>Tend.</small><b>${esc(v.tend)}</b></div></div>
+   <div class="h" style="background:${CAL(v.alc)}"><small>Alc.</small><b>${esc(v.alc)}</b></div>
+   <div class="h" style="background:${CAL(v.tend)}"><small>Tend.</small><b>${esc(v.tend)}</b></div></div>
    <div class="pair"><div class="ay" ${ayerSty(v.c_ayer)}><small>AYER</small><b>${esc(v.ayer || '—')}</b></div>
    <div class="nc"><small>NEC. AL DÍA</small><b>${v.nec ? esc(v.nec) + ' cjs' : 'META ✓'}</b></div></div>
    <div class="note">${esc(v.nota)} · ${esc(v.pos)}° de 13</div></div>`;
 }
 function vNum(){
   const R = D.rutas[ruta], S = R.sueldazo; let prev = 0;
+  CAL = escala([R.vol.colas.alc, R.vol.mo.alc, ...R.ind.map(x => x.alc)]); const CSZ = escala((S?.marcas || []).map(m => m.alc));
   const filas = R.ind.map(x => { const sep = x.bloque !== prev ? ' class="sep"' : ''; prev = x.bloque;
     const pc = x.pos && x.pos <= 3 ? 'g' : x.pos && x.pos > x.n - 3 ? 'r' : '';
     return `<tr${sep}><td>${esc(x.et)}<small>${esc(x.peso || '—')}</small></td><td>${esc(x.meta)}</td><td><b>${esc(x.real)}</b></td>
-      <td><span class="pill" style="background:${hex(x.c_alc)}">${esc(x.alc)}</span></td>
+      <td><span class="pill" style="background:${CAL(x.alc)}">${esc(x.alc)}</span></td>
       <td><span class="pill" ${ayerSty(x.c_ayer)}>${esc(x.ayer || '—')}</span></td>
       <td class="n">${x.nec ? esc(x.nec) : '✓'}</td><td class="${pc}"><b>${x.pos ? esc(x.pos) + '°' : ''}</b></td></tr>`; }).join('');
   return `<h2>VOLUMEN DICIEMBRE</h2><div class="vols">${volCard('COLAS', R.vol.colas, 'pepsi')}${volCard('MARCAS ORO', R.vol.mo)}</div>
    <h2>INDICADORES RPM</h2><div class="tbl"><table><thead><tr><th>Indicador</th><th>Meta</th><th>Real</th><th>Alc.</th><th>Ayer</th><th>Nec.</th><th>Pos.</th></tr></thead><tbody>${filas}</tbody></table></div>
-   <p class="legend">Número chico = peso en el RPM · Pos. = tu lugar entre las 13 rutas · Alc. en color = contra las demás rutas · Ayer verde = hiciste tu Nec.; rojo = no; ▼ = bajó (alerta).</p>
+   <p class="legend">Número chico = peso en el RPM · Pos. = tu lugar entre las 13 rutas · Alc. en color = contra tus propios indicadores (rojo = el que más te falta, verde = el mejor; 0% siempre rojo). Para compararte con otras rutas: Pos. y Ranking · Ayer verde = hiciste tu Nec.; rojo = no; ▼ = bajó (alerta).</p>
    <h2>SUELDAZO <span>${esc(S.llave)}</span></h2>
    <div class="llave">Llevas ${esc(S.marcas_ab)} marcas<span>obligatorias ${esc(S.oblig)} · ${esc(S.q || 'Q0')}</span></div>
-   <div class="sz">${S.marcas.map(m => `<div style="background:${hex(m.c_alc)}"><div class="m">${esc(m.marca)}${m.oblig ? ' ★' : ''}</div>
+   <div class="sz">${S.marcas.map(m => `<div style="background:${CSZ(m.alc)}"><div class="m">${esc(m.marca)}${m.oblig ? ' ★' : ''}</div>
      <div class="v">${esc(m.real)}<small>/${esc(m.meta)}</small></div><div class="f">${esc(m.alc)} · ${m.nec ? 'Nec. ' + esc(m.nec) : '✓'}</div></div>`).join('')}</div>
-   <p class="legend">★ = obligatoria para abrir la llave. Nec. = al día con los días hábiles que faltan: Colas al 120%, MO al 106%, coberturas al 21 dic, Sueldazo al 23 dic, desafíos al 26 dic.</p>`;
+   <p class="legend">★ = obligatoria para abrir la llave. Color = tus marcas entre sí (rojo = la que más te falta). Nec. = al día con los días hábiles que faltan: Colas al 120%, MO al 106%, coberturas al 21 dic, Sueldazo al 23 dic, desafíos al 26 dic.</p>`;
 }
 
 /* ---------- CLIENTES ---------- */
@@ -697,7 +707,7 @@ function vTrade(T){
    ${orden('uni').map(x => `<tr><td>${esc(x.ev)}<small>${esc(x.ruta)} · ${esc(x.sv)}</small></td><td>${esc(x.uni.meta ?? '—')}</td><td><b>${esc(x.uni.real ?? '—')}</b></td><td>${esc(x.uni.falt ?? '—')}</td><td>${pill(x.uni.alc, x.uni.c_alc)}</td><td class="n">${x.uni.nec ? esc(x.uni.nec) : '✓'}</td></tr>`).join('')}
    <tr class="sep"><td><b>Total</b></td><td><b>${fmt(t.um)}</b></td><td><b>${fmt(t.ur)}</b></td><td><b>${fmt(Math.max(0, t.um - t.ur))}</b></td><td><b>${pct(t.ur, t.um)}</b></td><td></td></tr></tbody></table></div>
    <h2>PENDIENTES DE DATO</h2><div class="pend">${T.pend.map(p => `<div><b>${esc(p.t)}</b><small>${esc(p.d)}</small><i>PENDIENTE</i></div>`).join('')}</div>
-   <p class="legend">Estos indicadores entran a la app apenas llegue su dato a la matinal. Alc. en color = contra las demás rutas · Ayer verde = hizo su Nec.; rojo = no.</p>
+   <p class="legend">Estos indicadores entran a la app apenas llegue su dato a la matinal. Alc. en color = contra tus propios indicadores (rojo = el que más te falta, verde = el mejor; 0% siempre rojo). Para compararte con otras rutas: Pos. y Ranking · Ayer verde = hizo su Nec.; rojo = no.</p>
    <p class="foot">Datos de la matinal del ${esc(T.fecha_txt)}. Actualizado ${esc(T.generado)}.</p></div>`;
 }
 
@@ -709,7 +719,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082353';
+const AK = 'mr_auth', BUILD = '202612082357';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
