@@ -178,6 +178,14 @@ tr[data-r]{cursor:pointer}
 .opt td{text-align:right;padding:4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.opt td.g{font-weight:900;color:#C00000;background:light-dark(#FDECEE,#3A1A1F);border-radius:6px}.opt td.z{color:var(--mute)}
 .opc .nx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--mute)}
 .tot{background:var(--navy);color:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45}.tot b{color:var(--cyan)}
+.opc[data-fc]{cursor:pointer}.opc .ver{font-size:12px;color:var(--cyan);font-weight:900}
+.fc .in{padding-top:6px}.fc h3{font-size:13px;font-weight:900;color:var(--cyan);letter-spacing:.04em;margin:14px 0 6px}
+.cov{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cov div{border-radius:12px;padding:8px 10px;font-size:13px;font-weight:800;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.cov .si{background:light-dark(#E3F5E8,#163323);color:light-dark(#1E7B3A,#8FE0A8)}.cov .no{background:light-dark(#FFF1D6,#3A2F12);color:light-dark(#8A5A00,#FFD27A);border:2px solid #F0B429}
+.cov small{font-size:11px;font-weight:700;opacity:.85}
+.fc .res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.fc .res div{background:var(--card);border-radius:12px;padding:8px;text-align:center}.fc .res b{display:block;font-size:22px;font-weight:900}.fc .res small{font-size:11px;color:var(--mute);font-weight:700}
+.fc .res .p b{color:#B26B00}
 .warn{background:light-dark(#FFF4D6,#3A2F12);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px}
 .foot{font-size:12px;color:var(--mute);margin:18px 4px 8px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -449,10 +457,10 @@ function vCliOpp(){
   const extra = Object.fromEntries((R.clientes || []).map(c => [String(c.cod), c]));
   const hechos = L.filter(x => store.get(vkey(ruta, dia, x.c.c))).length;
   const card = ({c, g}) => { const ok = !!store.get(vkey(ruta, dia, c.c)), lu = extra[c.c], cov = sugerir(R, c, dia).filter(x => x.k !== 'v');
-    return `<div class="opc ${ok ? 'ok' : ''}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}</small></div>
+    return `<div class="opc ${ok ? 'ok' : ''}" data-fc="${esc(c.c)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}</small></div>
      ${tablaCli(c, g)}
      ${cov.length || lu?.hoy ? `<div class="sg"><small>OFRÉCELE</small>${lu?.hoy ? `<span class="v">Navidad +${esc(lu.hoy)} cjs Colas</span>` : ''}${chips(cov, 3)}</div>${cov.length > 3 ? `<details><summary>+${cov.length - 3} más</summary><div class="mas">${cov.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}` : ''}
-     <div class="nx"><span>Código ${esc(c.c)}</span><button class="chk" data-c="${esc(c.c)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
+     <div class="nx"><span class="ver">Ver ficha del cliente ›</span><button class="chk" data-c="${esc(c.c)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
   return `<h2>MIS CLIENTES <span>elige el día</span></h2>${diasBtns(ds)}
    <div class="sum"><div class="x"><b>${fmt(t.cu)}</b><small>cajas Colas para su U3M</small></div><div><b>${fmt(t.mu)}</b><small>cajas M. Oro para su U3M</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>
    <div class="tot">Este ${esc(DIAS[dia.getDay()])} visitas <b>${L.length} clientes</b>. Vs su compra de dic 2025 les faltan <b>${fmt(t.ca)} cajas de Colas</b> y <b>${fmt(t.ma)} de Marcas Oro</b>.<br>En todo el mes, tu ruta tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar vs U3M (vs AA: ${fmt(mes.ca)} y ${fmt(mes.ma)}).</div>
@@ -461,7 +469,41 @@ function vCliOpp(){
    <p class="legend">Ordenados por oportunidad: los que más cajas de Colas + Marcas Oro les faltan para llegar a su promedio, primero. DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · FALTA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
 }
 
+/* ---------- FICHA DEL CLIENTE (tocar un cliente): volumen + TODAS las coberturas medidas, cubiertas y pendientes ---------- */
+function coberturas(c){
+  const st = c.st; if (!st) return [];
+  // MP: celda negra con letra blanca = SKU que le FALTA; vacía (toda negra) = ya coberturado
+  const sku = (nom, val, letras, grupo) => { const t = new Set(String(val || '').toUpperCase()), falta = [...letras].filter(x => t.has(x)).length;
+    return {g: grupo, n: nom, ok: !falta, det: !falta ? 'cubierto' : falta < letras.length ? `falta ${falta} de ${letras.length} SKU` : 'pendiente'}; };
+  const L = [sku('Gatorade', st.gat, 'FU', 'Marcas Oro'), sku('Lipton', st.lip, 'LD', 'Marcas Oro')];
+  if (st.adn != null) L.push({g: 'Marcas Oro', n: 'Adrenalina', ok: !!st.adn, det: st.adn ? 'cubierto' : 'pendiente'});
+  L.push({g: 'Pepsi', n: 'Pepsi Labels', ok: !!st.pl, det: st.pl ? 'cubierto' : 'pendiente'}, {g: 'Pepsi', n: 'Pepsi 12 oz PET', ok: !!st.p12, det: st.p12 ? 'cubierto' : 'pendiente'});
+  L.push(sku('Salutaris', st.sal, 'TNL', 'TU5 Beliv'), sku('Ice Cool', st.ic, 'KP', 'TU5 Beliv'));
+  (st.sz || []).forEach(([n, v]) => L.push({g: 'Sueldazo', n, ok: !!v, det: v ? 'cubierto' : 'pendiente'}));
+  (st.fi || []).forEach(([n, v]) => L.push({g: 'FIFCO', n, ok: !!v, det: v ? 'cubierto' : 'pendiente'}));
+  return L;
+}
+function abrirCliente(cod){
+  const R = D.rutas[ruta], c = (R.sug || []).find(x => x.c === cod); if (!c) return;
+  log('cliente', c.n); cerrarHerr(); document.documentElement.style.overflow = 'hidden';
+  const g = gap(c), L = coberturas(c), pend = L.filter(x => !x.ok), grupos = [...new Set(L.map(x => x.g))];
+  const lu = (R.clientes || []).find(x => String(x.cod) === cod), d = c.st?.des;
+  const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
+  ov.innerHTML = `<div class="hbar"><div><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f || 'sin frecuencia')} · código ${esc(c.c)}</small><b>${esc(c.n)}</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+   <div class="in">
+    <div class="res"><div class="p"><b>${fmt(g.cu)}</b><small>cajas Colas para su U3M</small></div><div class="p"><b>${fmt(g.mu)}</b><small>cajas M. Oro para su U3M</small></div><div class="${pend.length ? 'p' : ''}"><b>${pend.length}</b><small>coberturas pendientes de ${L.length}</small></div></div>
+    <h3>VOLUMEN (CAJAS)</h3>${tablaCli(c, g)}
+    ${lu && (lu.v1 || lu.v2) ? `<div class="sg"><small>NAVIDAD</small><span class="v">${esc(lu.d1)} +${esc(lu.v1)} · ${esc(lu.d2)} +${esc(lu.v2)} cjs de Colas extra</span></div>` : ''}
+    ${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => `<div class="${x.ok ? 'si' : 'no'}"><span>${x.ok ? '✓' : '○'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`).join('')}</div>`).join('')}
+    ${d ? `<h3>DESAFÍO 2 Y 3 ESTRELLAS</h3><div class="cov"><div class="${d[0] ? 'si' : 'no'}"><span>${d[0] ? '✓ Aceptado' : '○ No aceptado'}</span></div>${(d[0] ? [1, 2, 3] : []).map(k => `<div class="${d[k] >= 0 ? 'si' : 'no'}"><span>${d[k] >= 0 ? '✓' : '○'} Meta ${k}</span><small>GAP ${esc(n1(d[k]))}</small></div>`).join('')}</div>` : ''}
+    <p class="legend">✓ verde = ya cubierto este mes (en el MP la celda sale en negro) · ○ amarillo = pendiente: es oportunidad con este cliente. Volumen: DIC 25 = compra AA · U3M = promedio de los últimos 3 meses · DIC 26 = lo que lleva · FALTA = cajas para llegar a ese número. GAP de desafío tal como viene en el MP. Datos del MP del día.</p>
+   </div>`;
+  document.body.appendChild(ov);
+}
+document.addEventListener('click', e => { const f = e.target.closest('[data-fc]'); if (f && !e.target.closest('.chk, summary, details')) { if (f.dataset.fr) ruta = f.dataset.fr; e.stopPropagation(); abrirCliente(f.dataset.fc); } }, true);
+
 /* ---------- CLIENTES ---------- */
+
 function vCli(){
   if (D.rutas[ruta]?.sug?.length && D.rutas[ruta].sug[0].co) return vCliOpp();
   const R = D.rutas[ruta], ds = elDia(), {L, tot} = delDia(R, dia);
@@ -512,7 +554,7 @@ function vAgOpp(){
   const sum = f => D.ranking.reduce((s, x) => s + (num(f(D.rutas[x.ruta])) || 0), 0);
   const cm = sum(R => R.vol.colas.meta), cr = sum(R => R.vol.colas.real), cn = sum(R => R.vol.colas.nec);
   const drill = o => { if (abierto !== o.r) return '';
-    return `<div class="drill"><h3>A QUIÉN VISITAR CON ${esc(o.R.ev.toUpperCase())} (top 10 por cajas)</h3>${o.L.slice(0, 10).map(({c, g}) => `<div class="opc"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)}</small></div>${tablaCli(c, g)}</div>`).join('') || '<div class="mini">Sin clientes ese día</div>'}
+    return `<div class="drill"><h3>A QUIÉN VISITAR CON ${esc(o.R.ev.toUpperCase())} (top 10 por cajas)</h3>${o.L.slice(0, 10).map(({c, g}) => `<div class="opc" data-fc="${esc(c.c)}" data-fr="${esc(o.r)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)}</small></div>${tablaCli(c, g)}</div>`).join('') || '<div class="mini">Sin clientes ese día</div>'}
      <button class="open" data-r="${esc(o.r)}" data-ficha="1">Ver ficha de ${esc(o.R.ev)}</button></div>`; };
   return `<h2>AGENCIA <span>${DIAS[dia.getDay()]} ${dia.getDate()} dic</span></h2>${diasBtns(ds)}
    <div class="kpi"><div class="n"><b>${fmt(dt.cu)}</b><small>cajas Colas para su U3M (clientes de ese día)</small></div><div><b>${fmt(dt.mu)}</b><small>cajas M. Oro para su U3M (ese día)</small></div>
@@ -610,7 +652,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082305';
+const AK = 'mr_auth', BUILD = '202612082313';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
