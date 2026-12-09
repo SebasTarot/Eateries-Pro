@@ -228,7 +228,7 @@ const vkey = (r, d, cod) => `mr_v:${r}:${ymd(d)}:${cod}`;
 const saludo = () => { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; };
 
 /* ---------- ANALÍTICA DE USO (Supabase: la app solo puede ESCRIBIR; leer exige la clave del jefe) ---------- */
-const SB = {url: '', key: ''};
+const SB = {url: 'https://cizvcelcweomoghsuskf.supabase.co', key: 'sb_publishable_MHEGfmVnTKobb8aa1uD6Cg_lOb1Z1Af'};
 const SB_ON = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SB.url) && SB.key.length > 20;
 const sbH = () => Object.assign({apikey: SB.key, 'Content-Type': 'application/json'}, SB.key.startsWith('eyJ') ? {Authorization: 'Bearer ' + SB.key} : {});
 const EQUIPO = () => (/iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'iPhone' : /Android/i.test(navigator.userAgent) ? 'Android' : 'PC') + (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ' · app' : ' · navegador');
