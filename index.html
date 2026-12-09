@@ -153,6 +153,8 @@ tr[data-r]{cursor:pointer}
 .ov .x{border:0;background:#16365A;color:#fff;border-radius:999px;min-width:44px;height:36px;font-size:18px;font-weight:900;cursor:pointer}
 .ov .in{max-width:900px;margin:0 auto;padding:0 12px}
 .accs{display:grid;gap:12px;margin-top:8px}
+.tb{background:var(--card);border-radius:14px;padding:12px;box-shadow:0 2px 10px rgba(15,42,71,.1)}.tb>b{display:block;font-size:16px;font-weight:900}.tb>p{margin:4px 0 8px;font-size:14px;line-height:1.35}.tb>small{display:block;margin-top:6px;color:var(--cyan);font-weight:900;font-size:12px}
+.tb .acc{box-shadow:none;border:1px solid var(--line)}
 .acc{position:relative;border:0;padding:0;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(15,42,71,.12);cursor:zoom-in;display:block;width:100%}
 .acc img{display:block;width:100%;height:auto}.acc span{position:absolute;right:8px;bottom:8px;background:rgba(15,42,71,.85);color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:4px 10px}
 .vw{position:fixed;inset:0;z-index:70;background:#05101D;display:flex;flex-direction:column}
@@ -162,6 +164,14 @@ tr[data-r]{cursor:pointer}
 .vw .cv{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;display:flex}
 .vw .cv img{margin:auto;display:block;max-width:none;flex:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .vw .nav{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));color:#9FB1C6;font-size:12px;font-weight:700}
+.sg{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}.sg>small{font-size:11px;font-weight:900;color:var(--mute);letter-spacing:.04em;margin-right:2px}
+.sg span{font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;border:1.5px solid var(--cyan);color:var(--ink);background:var(--card)}
+.sg span.v{background:var(--navy);border-color:var(--navy);color:#fff}.sg span.p{border-style:dashed}
+.sgw{grid-column:1/-1;margin:2px 0 4px}.sgw details summary{font-size:12px;color:var(--cyan);font-weight:900;cursor:pointer;margin-top:4px}
+.sgc{background:var(--card);border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 2px 8px rgba(15,42,71,.08)}
+.sgc .nm{font-weight:900;font-size:14px;display:flex;justify-content:space-between;gap:8px}.sgc .nm small{color:var(--mute);font-weight:700;white-space:nowrap}
+.sgc details{margin-top:4px}.sgc details summary{font-size:12px;color:var(--cyan);font-weight:900;cursor:pointer}
+.sgc .mas{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.5}
 .warn{background:light-dark(#FFF4D6,#3A2F12);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px}
 .foot{font-size:12px;color:var(--mute);margin:18px 4px 8px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -375,6 +385,42 @@ function vNum(){
 }
 
 /* ---------- CLIENTES ---------- */
+/* ---------- PEDIDO SUGERIDO: qué ofrecerle a cada cliente (MP Detalle C&B; sin precios ni promos: eso es X Sales) ---------- */
+const COBIND = {'Gatorade': 'Cob. Gatorade', 'Lipton': 'Cob. Lipton', 'Salutaris': 'TU5 Salutaris', 'Ice Cool': 'TU5 Ice Cool', 'Pepsi Labels': 'Cob. Pepsi 1'};
+function visitasRestantes(frec, d){ let n = 0; const x = new Date(d); while (x.getMonth() === 11 && x.getDate() <= 30){ if (x.getDay() !== 0 && toca(frec, x)) n++; x.setDate(x.getDate() + 1); } return Math.max(1, n); }
+function sugerir(R, c, d){
+  const nec = et => { const i = R.ind.find(x => x.et === et); return i ? (num(i.nec) || 0) : 0; };
+  const v = visitasRestantes(c.f, d), out = [];
+  const cj = x => { const q = x / v; return q >= 10 ? Math.round(q) : Math.max(1, Math.round(q * 2) / 2); };
+  if (c.ca >= 0.5) out.push({t: `Colas ${cj(c.ca)} cjs`, k: 'v', p: 1000});
+  if (c.mo >= 0.5) out.push({t: `Marcas Oro ${cj(c.mo)} cjs`, k: 'v', p: 900});
+  c.s.forEach(t => { const base = t.replace(/ \(.*/, ''), parcial = t.includes('('); out.push({t, k: parcial ? 'p' : '', p: (COBIND[base] ? 100 + nec(COBIND[base]) * 10 : 50) + (parcial ? 40 : 0)}); });
+  const SZ = R.sueldazo?.marcas || [];
+  c.sz.forEach(m => { const z = SZ.find(x => x.marca === m); if (!z || num(z.nec) > 0) out.push({t: `${m} (Sueldazo)`, k: '', p: 60 + (z?.oblig ? 30 : 0) + (num(z?.nec) || 0)}); });
+  if (c.fi.length) out.push({t: `FIFCO ${c.fi.join(' y ')}`, k: '', p: 40 + nec('FIFCO cobertura') * 5});
+  if (c.d) out.push({t: 'Desafío: aún no llega a meta 1', k: '', p: 70});
+  return out.sort((a, b) => b.p - a.p);
+}
+const chips = (L, n) => L.slice(0, n).map(x => `<span class="${x.k}">${esc(x.t)}</span>`).join('');
+function bloqueSug(R, c, d){
+  const L = sugerir(R, c, d); if (!L.length) return '';
+  return `<div class="sgw"><div class="sg"><small>OFRÉCELE</small>${chips(L, 3)}</div>${L.length > 3 ? `<details><summary>+${L.length - 3} oportunidades más</summary><div class="mas">${L.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}</div>`;
+}
+function vSug(R, d){
+  if (!R.sug) return '';
+  const enLista = new Set(R.clientes.map(c => c.cod)), dl = R.sug.filter(c => c.f && toca(c.f, d) && !enLista.has(c.c));
+  if (!dl.length) return '';
+  const filas = dl.map(c => ({c, L: sugerir(R, c, d)})).filter(x => x.L.length).sort((a, b) => (b.L[0]?.p || 0) - (a.L[0]?.p || 0) || b.c.pu - a.c.pu);
+  const ccol = filas.reduce((a, x) => a + (x.c.ca >= .5 ? 1 : 0), 0);
+  const card = ({c, L}) => `<div class="sgc"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}</small></div>
+     <div class="sg"><small>OFRÉCELE</small>${chips(L, 3)}</div>${L.length > 3 ? `<details><summary>+${L.length - 3} más</summary><div class="mas">${L.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}</div>`;
+  return `<h2>PEDIDO SUGERIDO · RESTO DE TUS CLIENTES <span>${esc(DIAS[d.getDay()])}</span></h2>
+   <div class="sum"><div><b>${filas.length}</b><small>clientes más de visita</small></div><div class="x"><b>${ccol}</b><small>bajo su promedio de Colas</small></div><div><b>${filas.filter(x => x.L.some(y => y.p >= 100 && y.p < 900)).length}</b><small>con cobertura pendiente</small></div></div>
+   ${filas.slice(0, 40).map(card).join('')}
+   ${filas.length > 40 ? `<details><summary>Ver los otros ${filas.length - 40}</summary>${filas.slice(40).map(card).join('')}</details>` : ''}`;
+}
+
+/* ---------- CLIENTES ---------- */
 function vCli(){
   const R = D.rutas[ruta], ds = elDia(), {L, tot} = delDia(R, dia);
   const otros = R.clientes.filter(c => c.frec && !toca(c.frec, dia)), sinf = R.clientes.filter(c => !c.frec);
@@ -383,13 +429,16 @@ function vCli(){
     return `<div class="cli ${ok ? 'ok' : ''}"><div class="nm">${esc(c.nombre)}${c.conf ? ' ⚠️' : ''}</div>
      <div class="exb ${c.hoy ? '' : 'z'}"><b>${c.hoy ? '+' + esc(c.hoy) : '–'}</b><small>EXTRA</small></div>
      <div class="meta"><span class="tag t-${esc(c.tipo)}">${esc(c.tipo)}</span><span>${c.frec === 'LMRJVS' ? 'Diario' : esc(c.frec)}</span><span>Normal ${esc(c.normal)} cjs/mes</span><span>Dic 25: ${esc(c.dic25)}</span></div>
+     ${(() => { const sc = R.sug?.find(x => x.c === String(c.cod)); return sc ? bloqueSug(R, sc, dia) : ''; })()}
      <div class="nx"><span>Próxima: ${esc(proxima(c, dia))}${c.nota ? ' · ' + esc(c.nota) : ''}</span><button class="chk" data-c="${esc(c.cod)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
   return `<h2>MIS CLIENTES DE COLAS <span>elige el día</span></h2>${diasBtns(ds)}
    <div class="sum"><div><b>${L.length}</b><small>de visita el ${DIAS[dia.getDay()]}</small></div><div class="x"><b>+${tot}</b><small>cajas extra a pedir</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>
    ${L.length ? L.map(card).join('') : `<div class="empty">Este día no te toca visitar clientes de tu lista de Colas.</div>`}
-   <details><summary>Otros días (${otros.length})</summary>${otros.map(c => `<div class="mini"><span>${esc(c.nombre)}</span><span>${esc(c.frec)} · ${esc(c.tipo)}</span></div>`).join('')}</details>
+   ${vSug(R, dia)}
+   <details><summary>Otros días, lista de Colas (${otros.length})</summary>${otros.map(c => `<div class="mini"><span>${esc(c.nombre)}</span><span>${esc(c.frec)} · ${esc(c.tipo)}</span></div>`).join('')}</details>
    ${sinf.length ? `<details><summary>Sin frecuencia en el MP (${sinf.length}) · revisar con tu SV</summary>${sinf.map(c => `<div class="mini"><span>${esc(c.nombre)}</span><span>${esc(c.tipo)}</span></div>`).join('')}</details>` : ''}
-   <p class="legend">Pico = compró mucho más en dic 2025 · Caído = cae vs año anterior y U3M · Top = alto potencial · Normal = promedio mensual sep–nov 2026 · Extra = cajas de más a pedirle en esta visita, además de lo normal (SUPUESTO basado en su compra de dic 2025) · ⚠️ = confirmar con tu SV · "Visitado" se guarda en tu celular.</p>`;
+   <p class="legend">Pico = compró mucho más en dic 2025 · Caído = cae vs año anterior y U3M · Top = alto potencial · Normal = promedio mensual sep–nov 2026 · Extra = cajas de más a pedirle en esta visita, además de lo normal (SUPUESTO basado en su compra de dic 2025) · ⚠️ = confirmar con tu SV · "Visitado" se guarda en tu celular.</p>
+   <p class="legend"><b>Ofrécele:</b> lo que más suma para ti con ese cliente, en orden. Colas y Marcas Oro = cajas por visita para que llegue a su promedio de los últimos 3 meses, repartidas en las visitas que le quedan en el mes. Coberturas = productos foco que no ha comprado este mes, primero los que más necesita tu ruta. Raya punteada = ya compró parte. Datos del MP del día.</p>`;
 }
 
 /* ---------- RANKING ---------- */
@@ -495,7 +544,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082053';
+const AK = 'mr_auth', BUILD = '202612082102';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
@@ -511,7 +560,8 @@ async function cargarHerr(){
   const r = await fetch('data/herr.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
   const o = await r.json(), key = await crypto.subtle.importKey('raw', b64(HK), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(o.i)}, key, b64(o.c));
-  HERR = JSON.parse(new TextDecoder().decode(pt)); HERR.acc.forEach(a => a.src = 'data:image/jpeg;base64,' + a.b);
+  HERR = JSON.parse(new TextDecoder().decode(pt)); HERR.acc = [];
+  HERR.secs.forEach(sc => sc.items.forEach(a => { if (a.b) { a.src = 'data:image/jpeg;base64,' + a.b; a.ix = HERR.acc.length; HERR.acc.push(a); } }));
 }
 function cerrarHerr(){ document.getElementById('ov')?.remove(); document.getElementById('vw')?.remove(); document.documentElement.style.overflow = ''; }
 async function abrirHerr(){
@@ -521,16 +571,19 @@ async function abrirHerr(){
   document.body.appendChild(ov);
   if (!HK) { $('#ovin').innerHTML = `<div class="empty">Todavía no hay acciones cargadas.</div>`; return; }
   try { if (!HERR) await cargarHerr(); } catch(e) { $('#ovin').innerHTML = `<div class="empty">No se pudieron abrir las acciones. Revisa la señal.</div>`; return; }
-  $('#ovin').innerHTML = `<h2>ACCIONES COMERCIALES VIGENTES <span>${esc(HERR.vig)}</span></h2>
-   <div class="accs">${HERR.acc.map((a, i) => `<button class="acc" data-acc="${i}" aria-label="Ver acción ${i + 1} en grande"><img src="${a.src}" alt="Acción comercial ${i + 1}" width="${a.w}" height="${a.h}" loading="lazy"><span>${i + 1}/${HERR.acc.length} · 🔍</span></button>`).join('')}</div>
-   <p class="legend">Toca una imagen para verla en grande: pellizca o toca dos veces para hacer zoom, y compártela con el botón Compartir. Se cambian solas con cada matinal.</p>`;
+  const hasta = h => { if (!h) return ''; const [y, m, d] = h.split('-').map(Number); return `Vigente hasta el ${DIAS[new Date(y, m - 1, d).getDay()]} ${d}`; };
+  const item = a => `<div class="tb">${a.titulo && !/^Acción \d+$/.test(a.titulo) ? `<b>${esc(a.titulo)}</b>` : ''}${a.texto ? `<p>${esc(a.texto)}</p>` : ''}
+    ${a.b ? `<button class="acc" data-acc="${a.ix}" aria-label="Ver ${esc(a.titulo)} en grande"><img src="${a.src}" alt="${esc(a.titulo)}" width="${a.w}" height="${a.h}" loading="lazy"><span>🔍 Ampliar</span></button>` : ''}
+    ${a.hasta ? `<small>${esc(hasta(a.hasta))}</small>` : ''}</div>`;
+  $('#ovin').innerHTML = HERR.secs.map(sc => `<h2>${esc(sc.t.toUpperCase())} ${sc.sub ? `<span>${esc(sc.sub)}</span>` : ''}</h2><div class="accs">${sc.items.map(item).join('')}</div>`).join('') +
+   `<p class="legend">Toca una imagen para verla en grande: pellizca o toca dos veces para hacer zoom, y compártela con el botón Compartir. Se actualiza con cada matinal; lo vencido se quita solo.</p>`;
 }
 function verAcc(i){
-  VI = (i + HERR.acc.length) % HERR.acc.length; ZOOM = 1; const a = HERR.acc[VI]; log('acción', VI + 1);
+  VI = (i + HERR.acc.length) % HERR.acc.length; ZOOM = 1; const a = HERR.acc[VI]; log('tablón', a.titulo);
   let vw = document.getElementById('vw');
   if (!vw) { vw = document.createElement('div'); vw.className = 'vw'; vw.id = 'vw'; document.body.appendChild(vw); }
-  vw.innerHTML = `<div class="hbar"><button data-vcerrar aria-label="Cerrar">✕</button><b>Acción ${VI + 1} de ${HERR.acc.length}</b><button class="sh" data-share>Compartir</button></div>
-   <div class="cv" id="cv"><img id="vimg" src="${a.src}" alt="Acción comercial ${VI + 1}" draggable="false"></div>
+  vw.innerHTML = `<div class="hbar"><button data-vcerrar aria-label="Cerrar">✕</button><b>${esc(a.titulo)} · ${VI + 1}/${HERR.acc.length}</b><button class="sh" data-share>Compartir</button></div>
+   <div class="cv" id="cv"><img id="vimg" src="${a.src}" alt="${esc(a.titulo)}" draggable="false"></div>
    <div class="nav"><button data-vprev aria-label="Anterior">‹</button><span>Pellizca o toca 2 veces para zoom</span><button data-vnext aria-label="Siguiente">›</button></div>`;
   ajustarZoom(1);
   const cv = $('#cv'), pts = new Map(); let d0 = 0, z0 = 1, tap = 0;
@@ -552,9 +605,9 @@ function ajustarZoom(z, cx, cy){
   if (cx != null) { cv.scrollLeft = fx * w - (cx - r.left); cv.scrollTop = fy * w * a.h / a.w - (cy - r.top); }
 }
 async function compartirAcc(){
-  const a = HERR.acc[VI], blob = await (await fetch(a.src)).blob(), name = `accion_${VI + 1}_${HERR.desde}.jpg`;
-  const file = new File([blob], name, {type: 'image/jpeg'}); log('compartir', VI + 1);
-  try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: `Acción comercial ${VI + 1}`}); return; } } catch(e) { if (e.name === 'AbortError') return; }
+  const a = HERR.acc[VI], blob = await (await fetch(a.src)).blob(), name = `${a.titulo.normalize('NFD').replace(/[^\w]+/g, '_')}_${HERR.desde}.jpg`;
+  const file = new File([blob], name, {type: 'image/jpeg'}); log('compartir', a.titulo);
+  try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: a.titulo}); return; } } catch(e) { if (e.name === 'AbortError') return; }
   const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
 }
 document.addEventListener('click', e => {
