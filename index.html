@@ -415,10 +415,10 @@ function login(msg){
   const rs = META?.rutas || [];
   $('#main').innerHTML = `<div class="login fade"><div class="logo"><img src="icon-192.png" alt=""><div><b>Eateries Pro</b><small>COMER Y BEBER · METRO</small></div></div>
    <h2>¿QUIÉN ERES?</h2><div class="quien">${rs.map(x => `<button data-q="${esc(x.ruta)}" aria-pressed="${quien === x.ruta}">${esc(x.ev)}</button>`).join('')}<button class="jefe" data-q="jefe" aria-pressed="${quien === 'jefe'}">Jefe regional</button></div>
-   <h2>TU CÓDIGO</h2><input class="pin" id="pin" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="••••••" aria-label="Tu código">
+   <h2>TU PIN</h2><input class="pin" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" placeholder="••••••" aria-label="Tu PIN de 6 dígitos">
    <button class="entrar" id="go" ${quien ? '' : 'disabled'}>Entrar</button><div class="err" id="err">${esc(msg || '')}</div>
    ${standalone() ? '' : ios ? `<div class="inst">📲<span>Instálala: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</span></div>` : `<div class="inst">📲<span>Instala Eateries Pro en tu celular.</span><button id="instalar" ${promptInst ? '' : 'hidden'}>Instalar</button></div>`}
-   <p class="legend">Tu código te lo da tu jefe. Se guarda en este celular para que no lo escribas cada vez. Datos de la matinal del ${esc(META?.fecha_txt || '')}.</p></div>`;
+   <p class="legend">Tu PIN de 6 dígitos te lo da tu jefe. Se guarda en este celular para que no lo escribas cada vez. Datos de la matinal del ${esc(META?.fecha_txt || '')}.</p></div>`;
 }
 document.addEventListener('click', async e => {
   const q = e.target.closest('[data-q]'); if (q){ quien = q.dataset.q; const v = $('#pin')?.value || ''; login(); $('#pin').value = v; $('#pin').focus(); return; }
@@ -426,12 +426,21 @@ document.addEventListener('click', async e => {
   if (e.target.closest('#salir')){ store.del(AK); D = null; AG = null; quien = null; history.replaceState(null, '', location.pathname); login(); return; }
   if (e.target.closest('#go')){
     const pin = $('#pin').value, a = quien === 'jefe' ? {tipo: 'jefe', pin} : {tipo: 'ev', ruta: quien, pin};
-    if (!pin.trim()) return; e.target.disabled = true; e.target.textContent = 'Abriendo…';
-    try { await entrar(a); store.set(AK, JSON.stringify(a)); }
-    catch(err){ login(String(err.message) === 'red' ? 'Sin conexión. Intenta de nuevo.' : 'Código incorrecto. Revísalo con tu jefe.'); }
+    if (!/^\d{6}$/.test(pin.trim())) { $('#err').textContent = 'El PIN son 6 números.'; return; }
+    const B = JSON.parse(store.get('mr_bloq') || '{"n":0,"t":0}');
+    if (Date.now() < B.t) { $('#err').textContent = `Demasiados intentos. Espera ${Math.ceil((B.t - Date.now()) / 60000)} min.`; return; }
+    e.target.disabled = true; e.target.textContent = 'Abriendo…';
+    try { await entrar(a); store.set(AK, JSON.stringify(a)); store.del('mr_bloq'); }
+    catch(err){
+      if (String(err.message) === 'red') return login('Sin conexión. Intenta de nuevo.');
+      B.n++; if (B.n >= 5) { B.t = Date.now() + 5 * 60000 * Math.pow(2, Math.floor(B.n / 5) - 1); }
+      store.set('mr_bloq', JSON.stringify(B));
+      login(B.n >= 5 && B.n % 5 === 0 ? 'Demasiados intentos. Espera unos minutos.' : 'PIN incorrecto. Revísalo con tu jefe.');
+    }
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pin') document.getElementById('go')?.click(); });
+document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6 && quien) document.getElementById('go')?.click(); } });
 (async () => {
   if ('serviceWorker' in navigator) {
     // Siempre buscar versión nueva al abrir; si se activa una nueva, recargar sola (una vez).
