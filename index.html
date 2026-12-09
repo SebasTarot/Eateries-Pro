@@ -482,8 +482,15 @@ document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.
   // Seguridad (Sebas 9 dic): el PIN se pide SIEMPRE al abrir y al volver a la app. Solo se recuerda quién es, nunca el PIN.
   store.del(AK);
   quien = store.get('mr_quien'); if (quien && !quien.startsWith('g:') && !(META?.rutas || []).some(x => x.ruta === quien)) quien = null;
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && D) { D = null; AG = null; login(); } });
-  addEventListener('pagehide', () => { if (D) { D = null; AG = null; login(); } });
+  // Bloqueo al salir (iPhone instalado no siempre avisa): se bloquea con cualquier señal de salida y,
+  // al volver, si el "latido" se detuvo (la app estuvo en segundo plano), se bloquea antes de mostrar nada.
+  const bloquear = () => { if (D) { D = null; AG = null; quien = store.get('mr_quien') || quien; login(); } };
+  let latido = Date.now(); setInterval(() => { latido = Date.now(); }, 500);
+  const salir = () => { latido = 0; bloquear(); };
+  const volver = () => { if (Date.now() - latido > 1500) bloquear(); latido = Date.now(); };
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' ? salir() : volver());
+  addEventListener('pagehide', salir); addEventListener('blur', salir); document.addEventListener('freeze', salir);
+  addEventListener('pageshow', volver); addEventListener('focus', volver); document.addEventListener('resume', volver);
   login();
 })();
 }
