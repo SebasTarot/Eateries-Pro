@@ -142,6 +142,10 @@ tr[data-r]{cursor:pointer}
 .hrs div{background:var(--cyan);border-radius:3px 3px 0 0;min-height:2px}
 .hrl{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:2px;font-size:10px;color:var(--mute);text-align:center;padding:2px 4px 0}
 .feed .mini span:last-child{color:var(--mute);white-space:nowrap}
+.trade .tabs,.trade .evs{display:none}
+.pend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.pend div{border:2px dashed var(--line);border-radius:14px;padding:10px;background:var(--card)}
+.pend b{display:block;font-weight:900}.pend small{display:block;color:var(--mute);font-size:12px}.pend i{display:inline-block;margin-top:6px;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.06em;color:#9C6500;background:#FFEB9C;border-radius:999px;padding:2px 8px}
 .warn{background:light-dark(#FFF4D6,#3A2F12);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px}
 .foot{font-size:12px;color:var(--mute);margin:18px 4px 8px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -361,7 +365,7 @@ function vAg(){
 }
 
 function render(){
-  if (!D) return;
+  if (!D || D.trade) return;
   if (!owner && vista === 'ag') vista = 'hoy';
   $('#app').classList.toggle('wide', vista === 'ag' || vista === 'uso');
   header();
@@ -378,7 +382,30 @@ document.addEventListener('click', e => {
   const t = e.target.closest('.tabs button'); if (t){ vista = t.dataset.v; store.set('ev_vista', vista); log('tab', tabNom[vista]); render(); scrollTo(0, 0); return; }
   const d = e.target.closest('[data-d]'); if (d){ const [y, m, dd] = d.dataset.d.split('-').map(Number); dia = new Date(y, m - 1, dd); log('día', lbl(dia)); render(); }
 });
-addEventListener('hashchange', () => { const m = /^#r(\d{6})$/.exec(location.hash); if (m && D && m[1] !== ruta) setRuta(m[1]); });
+addEventListener('hashchange', () => { const m = /^#r(\d{6})$/.exec(location.hash); if (m && D && !D.trade && m[1] !== ruta) setRuta(m[1]); });
+
+/* ---------- TRADE MARKETING (STM): solo indicadores de trade ---------- */
+function vTrade(T){
+  const pct = (r, m) => m ? Math.round(r / m * 100) + '%' : '—', t = T.tot;
+  const bajo = T.rutas.filter(x => x.aud.c_ayer && /^(FFC7CE|C00000)$/i.test(x.aud.c_ayer[0])).length;
+  const orden = k => [...T.rutas].sort((a, b) => (num(b[k].alc) ?? -1) - (num(a[k].alc) ?? -1));
+  const pill = (v, c) => `<span class="pill" style="background:${hex(c)}">${esc(v ?? '—')}</span>`;
+  $('#hero').innerHTML = `<div><div class="who">METRO C&amp;B · ${esc(ROL)}</div><h1>TRADE MARKETING</h1><div class="sub">${T.rutas.length} rutas preventa · faltan ${esc(T.faltan)} días hábiles</div></div>
+    <div class="rank"><div class="p">${pct(t.ar, t.am)}</div><div class="l">AUDITORÍAS ETP</div><div class="a">${fmt(t.ar)} de ${fmt(t.am)}</div></div>`;
+  $('#main').innerHTML = `<div class="fade">
+   <div class="tiles"><div class="tile n"><b>${fmt(Math.max(0, t.am - t.ar))}</b><small>auditorías por aprobar</small></div>
+    <div class="tile"><b>${pct(t.ur, t.um)}</b><small>únicos ${fmt(t.ur)} de ${fmt(t.um)}</small></div>
+    <div class="tile ${bajo ? 'r' : ''}"><b>${bajo}</b><small>rutas bajo su Nec. ayer (auditorías)</small></div></div>
+   <h2>ETP AUDITORÍAS</h2><div class="tbl scroll"><table><thead><tr><th>EV</th><th>Meta</th><th>Aprob.</th><th>Alc.</th><th>Ayer</th><th>Nec.</th></tr></thead><tbody>
+   ${orden('aud').map(x => `<tr><td>${esc(x.ev)}<small>${esc(x.ruta)} · ${esc(x.sv)}</small></td><td>${esc(x.aud.meta ?? '—')}</td><td><b>${esc(x.aud.real ?? '—')}</b></td><td>${pill(x.aud.alc, x.aud.c_alc)}</td><td><span class="pill" ${ayerSty(x.aud.c_ayer)}>${esc(x.aud.ayer || '—')}</span></td><td class="n">${x.aud.nec ? esc(x.aud.nec) : '✓'}</td></tr>`).join('')}
+   <tr class="sep"><td><b>Total</b></td><td><b>${fmt(t.am)}</b></td><td><b>${fmt(t.ar)}</b></td><td><b>${pct(t.ar, t.am)}</b></td><td></td><td></td></tr></tbody></table></div>
+   <h2>ETP ÚNICOS (BASE COBERTURABLE)</h2><div class="tbl scroll"><table><thead><tr><th>EV</th><th>Meta</th><th>Real</th><th>Faltan</th><th>Alc.</th><th>Nec.</th></tr></thead><tbody>
+   ${orden('uni').map(x => `<tr><td>${esc(x.ev)}<small>${esc(x.ruta)} · ${esc(x.sv)}</small></td><td>${esc(x.uni.meta ?? '—')}</td><td><b>${esc(x.uni.real ?? '—')}</b></td><td>${esc(x.uni.falt ?? '—')}</td><td>${pill(x.uni.alc, x.uni.c_alc)}</td><td class="n">${x.uni.nec ? esc(x.uni.nec) : '✓'}</td></tr>`).join('')}
+   <tr class="sep"><td><b>Total</b></td><td><b>${fmt(t.um)}</b></td><td><b>${fmt(t.ur)}</b></td><td><b>${fmt(Math.max(0, t.um - t.ur))}</b></td><td><b>${pct(t.ur, t.um)}</b></td><td></td></tr></tbody></table></div>
+   <h2>PENDIENTES DE DATO</h2><div class="pend">${T.pend.map(p => `<div><b>${esc(p.t)}</b><small>${esc(p.d)}</small><i>PENDIENTE</i></div>`).join('')}</div>
+   <p class="legend">Estos indicadores entran a la app apenas llegue su dato a la matinal. Alc. en color = contra las demás rutas · Ayer verde = hizo su Nec.; rojo = no.</p>
+   <p class="foot">Datos de la matinal del ${esc(T.fecha_txt)}. Actualizado ${esc(T.generado)}.</p></div>`;
+}
 
 function cargar(j){
   D = j;
@@ -401,7 +428,9 @@ async function descifrar(url, pin){
 async function entrar(a){
   const j = await descifrar(a.tipo === 'g' ? `data/g_${a.id}.json` : `data/r${a.ruta}.json`, a.pin);
   owner = a.tipo === 'g'; const G = (META?.gestores || []).find(g => g.id === a.id); ROL = G ? `${G.rol} ${G.nombre}`.toUpperCase() : 'SUPERVISIÓN'; document.body.classList.toggle('owner', owner);
-  if (owner){ AG = j.agencia; j.D && cargar(j.D); } else { if (!location.hash) history.replaceState(null, '', '#r' + a.ruta); store.set('ev_ruta', a.ruta); cargar(j); }
+  document.body.classList.toggle('trade', !!j.T);
+  if (j.T){ D = {trade: 1}; $('#upd').textContent = j.T.fecha_txt; $('#app').classList.add('wide'); vTrade(j.T); }
+  else if (owner){ AG = j.agencia; j.D && cargar(j.D); } else { if (!location.hash) history.replaceState(null, '', '#r' + a.ruta); store.set('ev_ruta', a.ruta); cargar(j); }
   $('#salir').hidden = false; document.body.classList.remove('locked');
 }
 let promptInst = null;
@@ -409,7 +438,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInst = 
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 function login(msg){
-  document.body.classList.add('locked');
+  document.body.classList.add('locked'); document.body.classList.remove('trade'); $('#app').classList.remove('wide');
   owner = false; document.body.classList.remove('owner'); $('#salir').hidden = true;
   $('#evs').innerHTML = ''; $('#hero').innerHTML = '';
   const rs = META?.rutas || [];
