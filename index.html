@@ -146,6 +146,22 @@ tr[data-r]{cursor:pointer}
 .pend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
 .pend div{border:2px dashed var(--line);border-radius:14px;padding:10px;background:var(--card)}
 .pend b{display:block;font-weight:900}.pend small{display:block;color:var(--mute);font-size:12px}.pend i{display:inline-block;margin-top:6px;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.06em;color:#9C6500;background:#FFEB9C;border-radius:999px;padding:2px 8px}
+.herrb{background:var(--cyan)!important;border-color:var(--cyan)!important;display:inline-flex;align-items:center;justify-content:center;width:32px;height:28px;padding:0;vertical-align:middle}.herrb svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ov{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 30px}
+.ov .hbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.ov .hbar b{font-size:18px;font-weight:900}.ov .hbar small{display:block;color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.06em}
+.ov .x{border:0;background:#16365A;color:#fff;border-radius:999px;min-width:44px;height:36px;font-size:18px;font-weight:900;cursor:pointer}
+.ov .in{max-width:900px;margin:0 auto;padding:0 12px}
+.accs{display:grid;gap:12px;margin-top:8px}
+.acc{position:relative;border:0;padding:0;background:var(--card);border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(15,42,71,.12);cursor:zoom-in;display:block;width:100%}
+.acc img{display:block;width:100%;height:auto}.acc span{position:absolute;right:8px;bottom:8px;background:rgba(15,42,71,.85);color:#fff;font-size:12px;font-weight:900;border-radius:999px;padding:4px 10px}
+.vw{position:fixed;inset:0;z-index:70;background:#05101D;display:flex;flex-direction:column}
+.vw .hbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;color:#fff}
+.vw .hbar b{font-weight:900}.vw .hbar button,.vw .nav button{border:0;background:#16365A;color:#fff;border-radius:999px;min-width:44px;height:40px;padding:0 14px;font-size:15px;font-weight:900;cursor:pointer}
+.vw .hbar .sh{background:var(--cyan)}
+.vw .cv{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;display:flex}
+.vw .cv img{margin:auto;display:block;max-width:none;flex:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.vw .nav{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));color:#9FB1C6;font-size:12px;font-weight:700}
 .warn{background:light-dark(#FFF4D6,#3A2F12);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px}
 .foot{font-size:12px;color:var(--mute);margin:18px 4px 8px}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -178,7 +194,7 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
 <body>
 <div class="app" id="app">
 <header>
-  <div class="top"><span class="brand"><img src="icon-192.png" alt=""><span>Eateries Pro<small>COMER Y BEBER · METRO</small></span></span><span><span id="upd"></span> <button id="salir" class="salir" hidden>Salir</button></span></div>
+  <div class="top"><span class="brand"><img src="icon-192.png" alt=""><span>Eateries Pro<small>COMER Y BEBER · METRO</small></span></span><span><span id="upd"></span> <button id="herr" class="salir herrb" hidden aria-label="Herramientas" title="Herramientas"><svg viewBox="0 0 24 24"><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8 9V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3M3 13h18M10 13v2h4v-2"/></svg></button><button id="salir" class="salir" hidden>Salir</button></span></div>
   <div class="evs" id="evs" role="group" aria-label="Elige tu ruta"></div>
   <div class="hero" id="hero"></div>
 </header>
@@ -479,7 +495,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612082046';
+const AK = 'mr_auth', BUILD = '202612082053';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
@@ -489,10 +505,74 @@ async function descifrar(url, pin){
   const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(o.i)}, key, b64(o.c));
   return JSON.parse(new TextDecoder().decode(pt));
 }
+/* ---------- HERRAMIENTAS: acciones comerciales vigentes (cifradas; la llave viene dentro del PIN de cada perfil) ---------- */
+let HK = null, HERR = null, VI = 0, ZOOM = 1;
+async function cargarHerr(){
+  const r = await fetch('data/herr.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
+  const o = await r.json(), key = await crypto.subtle.importKey('raw', b64(HK), 'AES-GCM', false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(o.i)}, key, b64(o.c));
+  HERR = JSON.parse(new TextDecoder().decode(pt)); HERR.acc.forEach(a => a.src = 'data:image/jpeg;base64,' + a.b);
+}
+function cerrarHerr(){ document.getElementById('ov')?.remove(); document.getElementById('vw')?.remove(); document.documentElement.style.overflow = ''; }
+async function abrirHerr(){
+  cerrarHerr(); log('herramientas', 'abrir'); document.documentElement.style.overflow = 'hidden';
+  const ov = document.createElement('div'); ov.className = 'ov fade'; ov.id = 'ov';
+  ov.innerHTML = `<div class="hbar"><div><small>EATERIES PRO</small><b>Herramientas</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div><div class="in" id="ovin"><div class="load">Abriendo…</div></div>`;
+  document.body.appendChild(ov);
+  if (!HK) { $('#ovin').innerHTML = `<div class="empty">Todavía no hay acciones cargadas.</div>`; return; }
+  try { if (!HERR) await cargarHerr(); } catch(e) { $('#ovin').innerHTML = `<div class="empty">No se pudieron abrir las acciones. Revisa la señal.</div>`; return; }
+  $('#ovin').innerHTML = `<h2>ACCIONES COMERCIALES VIGENTES <span>${esc(HERR.vig)}</span></h2>
+   <div class="accs">${HERR.acc.map((a, i) => `<button class="acc" data-acc="${i}" aria-label="Ver acción ${i + 1} en grande"><img src="${a.src}" alt="Acción comercial ${i + 1}" width="${a.w}" height="${a.h}" loading="lazy"><span>${i + 1}/${HERR.acc.length} · 🔍</span></button>`).join('')}</div>
+   <p class="legend">Toca una imagen para verla en grande: pellizca o toca dos veces para hacer zoom, y compártela con el botón Compartir. Se cambian solas con cada matinal.</p>`;
+}
+function verAcc(i){
+  VI = (i + HERR.acc.length) % HERR.acc.length; ZOOM = 1; const a = HERR.acc[VI]; log('acción', VI + 1);
+  let vw = document.getElementById('vw');
+  if (!vw) { vw = document.createElement('div'); vw.className = 'vw'; vw.id = 'vw'; document.body.appendChild(vw); }
+  vw.innerHTML = `<div class="hbar"><button data-vcerrar aria-label="Cerrar">✕</button><b>Acción ${VI + 1} de ${HERR.acc.length}</b><button class="sh" data-share>Compartir</button></div>
+   <div class="cv" id="cv"><img id="vimg" src="${a.src}" alt="Acción comercial ${VI + 1}" draggable="false"></div>
+   <div class="nav"><button data-vprev aria-label="Anterior">‹</button><span>Pellizca o toca 2 veces para zoom</span><button data-vnext aria-label="Siguiente">›</button></div>`;
+  ajustarZoom(1);
+  const cv = $('#cv'), pts = new Map(); let d0 = 0, z0 = 1, tap = 0;
+  cv.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); if (pts.size === 2) { const [p1, p2] = [...pts.values()]; d0 = Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY); z0 = ZOOM; } });
+  cv.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pts.size === 2 && d0) { const [p1, p2] = [...pts.values()]; ajustarZoom(z0 * Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY) / d0, (p1.clientX + p2.clientX) / 2, (p1.clientY + p2.clientY) / 2); e.preventDefault(); } }, {passive: false});
+  const fin = e => { pts.delete(e.pointerId); if (pts.size < 2) d0 = 0; };
+  cv.addEventListener('pointerup', e => { fin(e); const n = Date.now(); if (n - tap < 300) { ajustarZoom(ZOOM > 1.2 ? 1 : 2.5, e.clientX, e.clientY); tap = 0; } else tap = n; });
+  cv.addEventListener('pointercancel', fin);
+  cv.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
+  cv.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); ajustarZoom(ZOOM * (e.deltaY < 0 ? 1.1 : 0.9), e.clientX, e.clientY); } }, {passive: false});
+}
+function ajustarZoom(z, cx, cy){
+  const cv = $('#cv'), img = $('#vimg'), a = HERR?.acc[VI]; if (!cv || !img || !a) return;
+  const fit = Math.min(cv.clientWidth / a.w, cv.clientHeight / a.h);
+  const prev = img.width || a.w * fit * ZOOM; ZOOM = Math.max(1, Math.min(6, z));
+  const w = a.w * fit * ZOOM, r = cv.getBoundingClientRect();
+  const fx = cx == null ? .5 : (cv.scrollLeft + cx - r.left) / Math.max(prev, 1), fy = cy == null ? .5 : (cv.scrollTop + cy - r.top) / Math.max(prev * a.h / a.w, 1);
+  img.style.width = w + 'px'; img.style.height = (w * a.h / a.w) + 'px';
+  if (cx != null) { cv.scrollLeft = fx * w - (cx - r.left); cv.scrollTop = fy * w * a.h / a.w - (cy - r.top); }
+}
+async function compartirAcc(){
+  const a = HERR.acc[VI], blob = await (await fetch(a.src)).blob(), name = `accion_${VI + 1}_${HERR.desde}.jpg`;
+  const file = new File([blob], name, {type: 'image/jpeg'}); log('compartir', VI + 1);
+  try { if (navigator.canShare?.({files: [file]})) { await navigator.share({files: [file], title: `Acción comercial ${VI + 1}`}); return; } } catch(e) { if (e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#herr')) { abrirHerr(); return; }
+  if (e.target.closest('[data-cerrar]')) { cerrarHerr(); return; }
+  const ac = e.target.closest('[data-acc]'); if (ac) { verAcc(+ac.dataset.acc); return; }
+  if (e.target.closest('[data-vcerrar]')) { document.getElementById('vw')?.remove(); return; }
+  if (e.target.closest('[data-vprev]')) { verAcc(VI - 1); return; }
+  if (e.target.closest('[data-vnext]')) { verAcc(VI + 1); return; }
+  if (e.target.closest('[data-share]')) { compartirAcc(); return; }
+});
+addEventListener('resize', () => { if (document.getElementById('vw')) ajustarZoom(ZOOM); });
+
 async function entrar(a){
   const j = await descifrar(a.tipo === 'g' ? `data/g_${a.id}.json` : `data/r${a.ruta}.json`, a.pin);
   owner = a.tipo === 'g'; const G = (META?.gestores || []).find(g => g.id === a.id); ROL = G ? `${G.rol} ${G.nombre}`.toUpperCase() : 'SUPERVISIÓN'; document.body.classList.toggle('owner', owner);
   document.body.classList.toggle('trade', !!j.T);
+  HK = j.hk || null; HERR = null;
   UK = j.uk || null; USO = null; document.body.classList.toggle('uso', !!UK);
   SES = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
   QUIEN = a.tipo === 'g' ? 'g:' + a.id : a.ruta;
@@ -500,13 +580,14 @@ async function entrar(a){
   log('entrada', NOMBRE);
   if (j.T){ D = {trade: 1}; $('#upd').textContent = j.T.fecha_txt; $('#app').classList.add('wide'); vTrade(j.T); }
   else if (owner){ AG = j.agencia; j.D && cargar(j.D); } else { if (!location.hash) history.replaceState(null, '', '#r' + a.ruta); store.set('ev_ruta', a.ruta); cargar(j); }
-  $('#salir').hidden = false; document.body.classList.remove('locked');
+  $('#salir').hidden = false; $('#herr').hidden = false; document.body.classList.remove('locked');
 }
 let promptInst = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInst = e; const b = document.getElementById('instalar'); if (b) b.hidden = false; });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 function login(msg){
+  cerrarHerr(); HK = null; HERR = null; $('#herr').hidden = true;
   document.body.classList.add('locked'); document.body.classList.remove('trade'); $('#app').classList.remove('wide');
   owner = false; document.body.classList.remove('owner'); $('#salir').hidden = true;
   $('#evs').innerHTML = ''; $('#hero').innerHTML = '';
