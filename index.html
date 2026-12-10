@@ -64,7 +64,7 @@ h2 span{color:var(--mute);font-size:13px;font-weight:700}
 .tile b{display:block;font-size:clamp(24px,8vw,32px);font-weight:900;line-height:1.05;white-space:nowrap}.tile small{display:block;font-size:12px;font-weight:700;color:var(--mute);line-height:1.2;margin-top:3px}
 .tile.n{background:var(--navy);color:#fff;border:1px solid var(--nb)}.tile.n small{color:var(--cyan)}
 .tile.r b{color:#C00000}
-.etpc{display:flex;gap:12px;align-items:center;cursor:pointer}.etpc .n{min-width:92px;text-align:center}.etpc .n b{display:block;font-size:34px;font-weight:900;color:var(--navy);line-height:1}.etpc .n small{display:block;font-size:11px;font-weight:700;color:var(--mute);line-height:1.2}.etpc p{margin:0;font-size:13px}.etpc .sp{color:#8A5A00;font-weight:700}h2 .mut{float:right;font-size:12px;color:var(--mute);font-weight:700}
+.etpc{display:flex;gap:12px;align-items:center;cursor:pointer}.etpc .n{min-width:92px;text-align:center}.etpc .n b{display:block;font-size:34px;font-weight:900;color:var(--navy);line-height:1}.etpc .n small{display:block;font-size:11px;font-weight:700;color:var(--mute);line-height:1.2}.etpc p{margin:0;font-size:13px}.etpc.ok .n b{color:#1E8E3E}.etpc .sp{color:#8A5A00;font-weight:700}h2 .mut{float:right;font-size:12px;color:var(--mute);font-weight:700}
 .prog .t{display:flex;justify-content:space-between;font-weight:900;font-size:14px;gap:8px;flex-wrap:wrap}
 .track{position:relative;height:18px;background:var(--soft);border-radius:9px;margin:28px 0 30px}
 .track i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#0077A8,#22C0F0)}
@@ -552,32 +552,36 @@ function vMiDia(){
 
 
 /* ---------- ETP ÚNICOS POR CLIENTE (Sebas 10 dic) ----------
-   Base = clientes con EF (parque Wellington de la ruta). c.au = auditorías ETP APROBADAS del mes por cliente (pwa_build, app_ev/etp_cli.json);
-   sin ese archivo c.au no existe y se muestra "por confirmar". */
+   R.etp = {fecha, cli: {codigo: [1/0 ejecutado en el mes, nombre]}} = base coberturable de únicos (archivo diario de Sebas, motor/etp_unicos.py).
+   Sin R.etp se usa el parque de EF (Wellington) con "por confirmar". Frecuencia: la corregida del cliente (sug) o la del EF. */
 function efClientes(R){ const m = new Map(); (R.well?.ef || []).forEach(e => { const k = String(e.c); m.set(k, (m.get(k) || 0) + 1); }); return m; }
 function etpHoy(R, visita){
-  const EF = efClientes(R), cli = new Map((R.sug || []).map(c => [String(c.c), c])), hay = !!R.etp_fecha;
-  const L = [...EF.keys()].map(k => cli.get(k) || {c: k, n: (R.well.ef.find(e => String(e.c) === k) || {}).n, f: (R.well.ef.find(e => String(e.c) === k) || {}).f})
-    .filter(c => c.f && toca(c.f, visita)).map(c => ({c, ef: EF.get(String(c.c)), au: hay ? (c.au || 0) : null}));
-  L.sort((a, b) => (a.au == null ? 0 : a.au > 0) - (b.au == null ? 0 : b.au > 0) || String(a.c.n).localeCompare(String(b.c.n)));
+  const EF = efClientes(R), cli = new Map((R.sug || []).map(c => [String(c.c).replace(/^0+/, ''), c])), hay = !!R.etp;
+  const wf = new Map((R.well?.ef || []).map(e => [String(e.c), e]));
+  const base = hay ? Object.entries(R.etp.cli).map(([k, v]) => ({k, au: v[0], n: v[1]})) : [...EF.keys()].map(k => ({k, au: null, n: wf.get(k)?.n}));
+  const L = base.map(x => { const c = cli.get(x.k); return {c: {c: x.k, n: c?.n || x.n, f: c?.f || wf.get(x.k)?.f}, ef: EF.get(x.k) || 0, au: x.au}; })
+    .filter(x => x.c.f && toca(x.c.f, visita));
+  L.sort((a, b) => (a.au || 0) - (b.au || 0) || b.ef - a.ef || String(a.c.n).localeCompare(String(b.c.n)));
   const u = R.ind.find(x => x.et === 'ETP únicos'), falt = u ? Math.max(0, (num(u.meta) || 0) - (num(u.real) || 0)) : null;
-  return {L, hay, pend: hay ? L.filter(x => !x.au).length : L.length, falt, u};
+  const sinF = hay ? base.filter(x => !x.au && !(cli.get(x.k)?.f || wf.get(x.k)?.f)).length : 0;
+  return {L, hay, pend: hay ? L.filter(x => !x.au).length : L.length, falt, u, sinF};
 }
 function etpCard(R, visita, cuando){
-  if (!R.well?.ef?.length) return '';
+  if (!R.etp && !R.well?.ef?.length) return '';
   const {L, hay, pend, falt, u} = etpHoy(R, visita);
+  const ft = falt != null ? (falt ? `Te falta${falt === 1 ? '' : 'n'} <b>${fmt(falt)} único${falt === 1 ? '' : 's'}</b> para estar al 100% el lun 21 dic (vas ${esc(u.alc)}).` : '<b>Únicos al 100%.</b> Cada cliente nuevo suma.') : '';
   return `<h2>ETP CLIENTES ÚNICOS <span class="mut">${esc(cuando)}</span></h2>
-   <div class="card etpc" data-etp role="button"><div class="n"><b>${pend}</b><small>${hay ? `clientes con EF ${esc(cuando)} sin auditoría ETP este mes` : `clientes con EF que visitas ${esc(cuando)}`}</small></div>
-    <p>${falt != null ? (falt ? `Te falta${falt === 1 ? "" : "n"} <b>${fmt(falt)} único${falt === 1 ? "" : "s"}</b> para estar al 100% el lun 21 dic (vas ${esc(u.alc)}).` : '<b>Únicos al 100%.</b> Sigue sumando auditorías aprobadas.') : ''} ${hay ? `De ${L.length} clientes con EF ${esc(cuando)}, ${L.length - pend} ya tienen auditoría.` : '<span class="sp">Auditado sí/no por cliente: pendiente de la base de Trax.</span>'} Toca para ver la lista.</p></div>`;
+   <div class="card etpc${hay && !pend ? ' ok' : ''}" data-etp role="button"><div class="n"><b>${hay && !pend ? '✓' : pend}</b><small>${hay ? `clientes sin ETP este mes que visitas ${esc(cuando)}` : `clientes con EF que visitas ${esc(cuando)}`}</small></div>
+    <p>${ft} ${hay ? `De ${L.length} clientes de la base ${esc(cuando)}, ${L.length - pend} ya tienen ETP.` : '<span class="sp">Auditado sí/no por cliente: pendiente.</span>'} Toca para ver la lista.</p></div>`;
 }
 function verEtp(){
-  const R = D.rutas[ruta], d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, {L, hay} = etpHoy(R, visita);
+  const R = D.rutas[ruta], d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, {L, hay, sinF} = etpHoy(R, visita);
   log('etp_lista', String(L.length)); cerrarHerr(); document.documentElement.style.overflow = 'hidden';
   const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
-  ov.innerHTML = `<div class="hbar"><div><small>Clientes con equipo frío de ${esc(DIAS[visita.getDay()])}</small><b>ETP únicos · ${L.length} clientes</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
-   <div class="in">${L.map(({c, ef, au}) => `<div class="opc" data-fc="${esc(c.c)}"><div class="nm"><span>${esc(c.n || c.c)}</span><small>${ef} EF · código ${esc(c.c)}</small></div>
-     <div class="des ${au == null ? '' : au ? 'ok' : 'no'}"><b>${au == null ? 'Auditoría del mes: por confirmar' : au ? `✓ Ya tiene ${au} auditoría${au === 1 ? '' : 's'} aprobada${au === 1 ? '' : 's'} este mes` : 'Sin auditoría ETP este mes: hazla hoy'}</b></div></div>`).join('')}
-   <p class="legend">${hay ? `Auditorías aprobadas por cliente al ${esc(R.etp_fecha)}.` : 'Todavía no tenemos la base de auditorías por cliente (Trax). Mientras llega, la lista son tus clientes con EF del día: ahí están tus únicos.'}</p></div>`;
+  ov.innerHTML = `<div class="hbar"><div><small>Base de clientes únicos · ${esc(DIAS[visita.getDay()])}</small><b>ETP únicos · ${L.filter(x => !x.au).length} pendientes de ${L.length}</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+   <div class="in">${L.map(({c, ef, au}) => `<div class="opc" data-fc="${esc(c.c)}"><div class="nm"><span>${esc(c.n || c.c)}</span><small>${ef ? ef + ' EF · ' : ''}código ${esc(c.c)}</small></div>
+     <div class="des ${au ? 'ok' : ''}"><b>${au == null ? 'ETP del mes: por confirmar' : au ? '✓ Ya tiene ETP este mes' : 'Sin ETP este mes: hazla hoy'}</b></div></div>`).join('')}
+   <p class="legend">${hay ? `Base de únicos y ejecutados al ${esc(R.etp.fecha.slice(8))} dic.${sinF ? ` ${sinF} pendiente${sinF === 1 ? '' : 's'} sin frecuencia de visita no sale${sinF === 1 ? '' : 'n'} en ningún día (búscalos en Clientes).` : ''}` : 'Mientras llega la base de únicos, la lista son tus clientes con EF del día.'}</p></div>`;
   document.body.appendChild(ov);
 }
 /* ---------- HOY ---------- */
@@ -861,8 +865,8 @@ function abrirCliente(cod){
     ${pend.length ? '<p class="hint">Toca la cobertura amarilla cuando la hagas hoy (se pone verde y se suma a <b>Mi Día</b>). Tócala otra vez para deshacer.</p>' : ''}${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => { const h = x.ok === false && hTiene(ruta, 'cov', c.c, x.n);
       return x.ok === false ? `<button type="button" class="${h ? 'si hoy' : 'no'}" data-hc="${esc(x.n)}" data-hcc="${esc(c.c)}"><span>${h ? '✓' : '○'} ${esc(x.n)}</span><small>${h ? 'hecha hoy' : 'pendiente'}</small></button>`
         : `<div class="${x.ok == null ? 'nd' : 'si'}"><span>${x.ok == null ? '–' : '✓'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`; }).join('')}</div>`).join('')}
-    ${(() => { const n = efClientes(D.rutas[ruta]).get(String(c.c)); if (!n) return ''; const hay = !!D.rutas[ruta].etp_fecha, au = c.au || 0;
-      return `<h3>ETP · EQUIPO FRÍO</h3><div class="des ${!hay ? '' : au ? 'ok' : 'no'}"><b>${n} EF · ${!hay ? 'auditoría del mes por confirmar' : au ? `✓ ${au} auditoría${au === 1 ? '' : 's'} aprobada${au === 1 ? '' : 's'} este mes` : 'Sin auditoría ETP este mes'}</b><small>${!hay ? 'Falta la base de Trax por cliente.' : au ? 'Ya cuenta como cliente único.' : 'Hazle la auditoría para sumar un cliente único.'}</small></div>`; })()}
+    ${(() => { const R0 = D.rutas[ruta], n = efClientes(R0).get(String(c.c).replace(/^0+/, '')) || 0, enB = c.au != null; if (!n && !enB) return '';
+      return `<h3>ETP CLIENTES ÚNICOS</h3><div class="des ${enB && c.au ? 'ok' : ''}"><b>${n ? n + ' EF · ' : ''}${!enB ? (R0.etp ? 'no está en la base de únicos' : 'ETP del mes por confirmar') : c.au ? '✓ Ya tiene ETP este mes' : 'Sin ETP este mes'}</b><small>${!enB ? '' : c.au ? 'Ya cuenta como cliente único.' : 'Hazle la auditoría ETP para sumar un cliente único.'}</small></div>`; })()}
     ${c.mau == null ? '' : `<h3>MAU CON APP</h3><div class="des ${c.mau ? 'ok' : 'no'}"><b>${c.mau ? '✓ Ya es MAU con App este mes' : 'Pendiente: todavía no es MAU con App este mes'}</b><small>${c.mau ? 'Ya cuenta para tu meta de MAU con App.' : 'Que use PepsiChat este mes para que cuente en tu meta de MAU con App (Q300 al 100%).'}</small></div>`}
     ${(() => { const L2 = desLineas(c, true); return L2.length ? `<h3>DESAFÍOS PEPSICHAT</h3>${L2.map(x => { const h = x.k && hTiene(ruta, 'des', c.c, x.k);
       return `<div class="des ${h ? 'ok' : x.ok ? 'ok' : x.rg ? 'rg' : x.no ? 'no' : ''}"><b>${h ? '✓ ' + esc(x.b.replace(/^⚠️ /, '').split(' · ')[0]) + ' · ACEPTÓ HOY' : esc(x.b)}</b><small>${esc(x.t)}</small>${x.k ? `<button type="button" class="hd" data-hd="${x.k}" data-hcc="${esc(c.c)}">${h ? 'Deshacer' : 'Ya lo aceptó hoy'}</button>` : ''}</div>`; }).join('')}<p class="legend">Los desafíos viven solo en PepsiChat: el cliente los acepta desde la app y ahí ve su meta, su acumulado y sus puntos. 100 Pepsi Puntos = Q1 para canjear por producto, Pepsi Bonos (descuento en su factura), combustible, rifas o comida. Úsalo como argumento.</p>` : ''; })()}
@@ -1136,7 +1140,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101642';
+const AK = 'mr_auth', BUILD = '202612101651';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
