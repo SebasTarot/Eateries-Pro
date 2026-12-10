@@ -489,7 +489,7 @@ function actResumen(R, enDia){
 }
 const actCard = (R, enDia, cuando) => { const A = actResumen(R, enDia); if (!A.some(a => a.mes || a.sinA || a.rg)) return '';
   const rg = A.reduce((s, a) => s + a.rg, 0), rgHoy = A.reduce((s, a) => s + a.rgHoy, 0);
-  return `<h2>OPORTUNIDAD DE ACTIVACIÓN <span>${esc(cuando)}</span></h2>${rg ? `<button type="button" class="alerta" data-fil="reg">⚠️ <b>${rg} ${rg === 1 ? 'cliente listo' : 'clientes listos'}, solo falta que ${rg === 1 ? 'acepte' : 'acepten'}</b><small>Ya llegaron a su meta y no han aceptado el desafío en PepsiChat${rgHoy ? ` · ${rgHoy} los visitas ${esc(cuando)}` : ''}. Pídeles que entren a la app y toquen Aceptar. Toca para verlos (todos los días).</small></button>` : ''}<div class="act">${A.map(a => `<button type="button" class="at" data-act="${a.k}">
+  return `<h2>OPORTUNIDAD DE ACTIVACIÓN <span>${esc(cuando)}</span></h2>${rg ? `<button type="button" class="alerta" data-reg="${esc(R.ruta || ruta)}">⚠️ <b>${rg} ${rg === 1 ? 'cliente listo' : 'clientes listos'}, solo falta que ${rg === 1 ? 'acepte' : 'acepten'}</b><small>Ya llegaron a su meta y no han aceptado el desafío en PepsiChat${rgHoy ? ` · ${rgHoy} los visitas ${esc(cuando)}` : ''}. Pídeles que entren a la app y toquen Aceptar. Toca para ${rg === 1 ? 'abrir su ficha' : 'verlos'}.</small></button>` : ''}<div class="act">${A.map(a => `<button type="button" class="at" data-act="${a.k}">
     <small>${esc(a.nom)}</small><b>${a.hoy}</b><span>por activar ${esc(cuando)}</span>
     <em>a ${a.u === 'Q' ? 'Q' + a.thr : a.thr + ' cjs'} o menos · ${a.mes} en el mes${a.sinA ? ` · +${a.sinA} sin aceptar` : ''}${a.rg ? ` · <strong>⚠️ ${a.rg} ya llegó sin aceptar</strong>` : ''}</em>
     <i>Nec. ${a.nec ? esc(a.nec) + ' al día' : '✓'}${a.pts ? ` · Q${fmt(Math.round(a.pts / 100))} en puntos` : ''}</i></button>`).join('')}</div>
@@ -675,10 +675,23 @@ function oportunidad(r, d){
 }
 const AGCOLS = [['Colas', R => R.vol.colas], ['MO', R => R.vol.mo], ['Pepsi 1', 'Cob. Pepsi 1'], ['Lipton', 'Cob. Lipton'], ['Gatorade', 'Cob. Gatorade'], ['Sal.', 'TU5 Salutaris'], ['IC', 'TU5 Ice Cool'], ['ETP', 'ETP auditorías'], ['Únicos', 'ETP únicos'], ['D. Oro', 'Desafío Oro'], ['D. Pepsi', 'Desafío Pepsi'], ['CyG', 'Compra y Gana']]
   .map(([n, f]) => [n, typeof f === 'function' ? f : R => R.ind.find(x => x.et === f)]);
+/* Tocar la alerta (Sebas 9 dic): 1 cliente = abre su ficha directo; varios = lista con su desafío y puntos, cada uno abre su ficha. */
+function verRegaladas(rutas){
+  const L = rutas.flatMap(r => (D.rutas[r]?.sug || []).filter(regAlguna).map(c => ({r, c})));
+  log('alerta_listos', String(L.length));
+  if (!L.length) return;
+  if (L.length === 1) { ruta = L[0].r; abrirCliente(L[0].c.c); return; }
+  cerrarHerr(); document.documentElement.style.overflow = 'hidden';
+  const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
+  ov.innerHTML = `<div class="hbar"><div><small>Ya llegaron a su meta y no han aceptado el desafío</small><b>⚠️ ${L.length} listos, solo falta que acepten</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+   <div class="in">${L.map(({r, c}) => `<div class="opc" data-fc="${esc(c.c)}" data-fr="${esc(r)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(D.rutas[r].ev)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f || 'sin frecuencia')}</small></div>${desLineas(c, false).filter(x => x.rg).map(x => `<div class="des rg"><b>${esc(x.b)}</b><small>${esc(x.t)}</small></div>`).join('')}<div class="nx"><span>Ver ficha del cliente ›</span></div></div>`).join('')}
+   <p class="legend">Pídele al cliente que entre a PepsiChat y toque Aceptar en el desafío: ya cumplió, solo falta ese paso para que cuente la activación y gane sus puntos.</p></div>`;
+  document.body.appendChild(ov);
+}
 function agReg(){  // Sebas 9 dic: activaciones regaladas por ruta (ya llegaron a la meta y no han aceptado)
   const L = D.ranking.map(x => { const cs = (D.rutas[x.ruta].sug || []).filter(regAlguna); return {ev: D.rutas[x.ruta].ev, r: x.ruta, n: cs.length}; }).filter(x => x.n).sort((a, b) => b.n - a.n);
   const t = L.reduce((s, x) => s + x.n, 0); if (!t) return '';
-  return `<button type="button" class="alerta" data-fil="reg">⚠️ <b>${t} clientes listos, solo falta que acepten</b><small>Ya llegaron a su meta (cajas o Q de Meta 1) y no han aceptado el desafío en PepsiChat: ${L.map(x => `${esc(x.ev)} ${x.n}`).join(' · ')}. Toca para verlos.</small></button>`;
+  return `<button type="button" class="alerta" data-reg="${esc(L.map(x => x.r).join(','))}">⚠️ <b>${t} clientes listos, solo falta que acepten</b><small>Ya llegaron a su meta (cajas o Q de Meta 1) y no han aceptado el desafío en PepsiChat: ${L.map(x => `${esc(x.ev)} ${x.n}`).join(' · ')}. Toca para verlos.</small></button>`;
 }
 function vAgOpp(){
   const ds = elDia();
@@ -751,6 +764,7 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g){ abierto = abierto === g.dataset.go ? null : g.dataset.go; render(); return; }
   const r = e.target.closest('[data-r]'); if (r){ if (vista === 'ag' || vista === 'uso' || r.classList.contains('rk') || r.tagName === 'TR' || r.classList.contains('open')){ vista = 'hoy'; scrollTo(0, 0); } setRuta(r.dataset.r); return; }
   const t = e.target.closest('.tabs button'); if (t){ if (t.dataset.v === 'uso') USO = null; vista = t.dataset.v; store.set('ev_vista', vista); log('tab', tabNom[vista]); render(); scrollTo(0, 0); return; }
+  const rgb = e.target.closest('[data-reg]'); if (rgb){ verRegaladas(rgb.dataset.reg.split(',').filter(Boolean)); return; }
   const at = e.target.closest('[data-act]'); if (at){ FIL = 'a_' + at.dataset.act; log('activacion', FIL); if (vista === 'hoy') { vista = 'cli'; dia = null; } render(); scrollTo(0, 0); return; }
   const fl = e.target.closest('[data-fil]'); if (fl){ FIL = fl.dataset.fil; if (FIL === 'reg' && vista === 'hoy') { vista = 'cli'; scrollTo(0, 0); } log('filtro', FIL || 'todos'); render(); return; }
   const od = e.target.closest('[data-ord]'); if (od){ ORD = od.dataset.ord; log('ordenar', ORD); render(); return; }
@@ -793,7 +807,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092156';
+const AK = 'mr_auth', BUILD = '202612092157';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
