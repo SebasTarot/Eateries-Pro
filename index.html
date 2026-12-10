@@ -542,12 +542,17 @@ function vHoy(){
    ${(() => { /* Sebas 10 dic (decisión final): 3 tarjetas. Colas y Marcas Oro fusionadas (Nec. del día + ~cajas disponibles en clientes del día); Coberturas por hacer hoy, baja en vivo con lo marcado en Mi Día */
      const L = (R.sug || []).filter(c => c.f && toca(c.f, visita)), cu = L.reduce((x, c) => x + gap(c).cu / visitasRestantes(c.f, visita), 0), mu = L.reduce((x, c) => x + gap(c).mu / visitasRestantes(c.f, visita), 0);
      const cuando = lbl(visita) === lbl(d0) ? 'hoy' : 'el ' + DIAS[visita.getDay()], M = R.vol.mo, hayCo = !!R.sug?.[0]?.co, esHoy = lbl(visita) === lbl(d0);
-     let cp = 0, ch = 0; const RPMC = /^(Gatorade|Lipton|Pepsi Labels|Pepsi 12 oz PET|Salutaris|Ice Cool)$/; /* solo las de gestión al 21 dic (RPM), sin Sueldazo ni FIFCO */
-     L.forEach(c => coberturas(c).forEach(x => { if (x.ok === false && RPMC.test(x.n)){ cp++; if (esHoy && hTiene(ruta, 'cov', c.c, x.n)) ch++; } }));
+     /* Sebas 10 dic: 3ª tarjeta = coberturas que debe hacer HOY del indicador de cobertura RPM más golpeado (menor alcance), sin Sueldazo; baja con lo marcado en Mi Día */
+     const CI = {'Cob. Pepsi 1': ['Pepsi 1', /^Pepsi (Labels|12 oz PET)$/], 'Cob. Lipton': ['Lipton', /^Lipton$/], 'Cob. Gatorade': ['Gatorade', /^Gatorade$/], 'TU5 Salutaris': ['Salutaris', /^Salutaris$/], 'TU5 Ice Cool': ['Ice Cool', /^Ice Cool$/]};
+     const peor = R.ind.filter(x => CI[x.et] && num(x.alc) != null && num(x.alc) < 100).sort((x, y) => num(x.alc) - num(y.alc))[0];
+     let nm = '', nec = 0, cp = 0, ch = 0;
+     if (peor){ const [n, re] = CI[peor.et]; nm = n; nec = Math.max(0, Math.round(num(peor.nec) || 0));
+       L.forEach(c => { const pe = coberturas(c).filter(x => x.ok === false && re.test(x.n)); if (pe.length){ cp++; if (esHoy && pe.some(x => hTiene(ruta, 'cov', c.c, x.n))) ch++; } }); }
+     const falta = Math.max(0, nec - ch);
      const disp = v => hayCo ? `<small>~${fmt(Math.round(v))} disponibles ${cuando}</small>` : '';
      return `<div class="tiles"><div class="tile n"><b>${C.nec ? esc(C.nec) : '✓'}</b><small>Colas al día</small>${disp(cu)}</div>
       <div class="tile n mo"><b>${M?.nec ? esc(M.nec) : '✓'}</b><small>M. Oro al día</small>${disp(mu)}</div>
-      <div class="tile cvh${cp - ch ? '' : ' ok'}" data-irmd role="button"><b>${cp - ch ? cp - ch : '✓'}</b><small>coberturas RPM por hacer ${cuando}</small>${ch ? `<small>${ch} hecha${ch === 1 ? '' : 's'} ✓</small>` : `<small>en ${L.length} clientes</small>`}</div></div>`; })()}
+      ${peor ? `<div class="tile cvh${falta ? '' : ' ok'}" data-irmd role="button"><b>${falta || '✓'}</b><small>coberturas de ${esc(nm)} ${cuando} (${esc(peor.alc)})</small><small>${ch ? `${ch} hecha${ch === 1 ? '' : 's'} ✓ · ` : ''}${cp} clientes de ${cuando} sin ${esc(nm)}</small></div>` : `<div class="tile cvh ok"><b>✓</b><small>coberturas RPM al 100%</small></div>`}</div></div>`; })()}
    <div class="card prog"><div class="t"><span>Colas diciembre</span><span>${esc(C.real)} de ${esc(C.meta)} · ${esc(C.alc)}</span></div>
     <div class="track" role="img" aria-label="Avance de Colas hacia el 120%"><span class="ex" style="left:${pr}%;width:${Math.max(0, p120 - pr)}%"></span><i style="width:${pr}%"></i>
      <span class="mk" style="left:${p100}%">100%</span><span class="mk q" style="left:${p120}%">120% · Q1,000</span></div>
@@ -1078,7 +1083,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101448';
+const AK = 'mr_auth', BUILD = '202612101534';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
