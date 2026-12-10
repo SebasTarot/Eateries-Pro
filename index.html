@@ -437,7 +437,7 @@ function vHoy(){
   const falt = Math.max(0, m120 - real);
   return `<div class="hola">${saludo()}, ${esc(R.ev)}<small>${DIAS[visita.getDay()]} ${visita.getDate()} dic · tu día en 3 números</small></div>
    <div class="tiles"><div class="tile n"><b>${C.nec ? esc(C.nec) : '✓'}</b><small>cajas de Colas hoy</small></div>
-    ${R.sug?.[0]?.co ? (() => { const o = oppRuta(R, visita); return `<div class="tile"><b>${fmt(o.t.cu)}</b><small>cajas Colas en juego (${o.L.length} clientes)</small></div>`; })() : `<div class="tile"><b>${L.length}</b><small>clientes de Colas · +${tot} cjs extra</small></div>`}
+    ${R.sug?.[0]?.co ? (() => { /* Dexter 10 dic: mismo estimado que Clientes (antes usaba los días elegidos en Clientes y salía 0) */ const L = (R.sug || []).filter(c => c.f && toca(c.f, visita)), e = L.reduce((x, c) => x + gap(c).cu / visitasRestantes(c.f, visita), 0); return `<div class="tile"><b>~${fmt(Math.round(e))}</b><small>cajas Colas por capturar ${lbl(visita) === lbl(d0) ? 'hoy' : 'el ' + DIAS[visita.getDay()]} (${L.length} clientes)</small></div>`; })() : `<div class="tile"><b>${L.length}</b><small>clientes de Colas · +${tot} cjs extra</small></div>`}
     <div class="tile ${rojos ? 'r' : ''}"><b>${rojos}</b><small>indicadores en rojo ayer</small></div></div>
    <div class="card prog"><div class="t"><span>Colas diciembre</span><span>${esc(C.real)} de ${esc(C.meta)} · ${esc(C.alc)}</span></div>
     <div class="track" role="img" aria-label="Avance de Colas hacia el 120%"><span class="ex" style="left:${pr}%;width:${Math.max(0, p120 - pr)}%"></span><i style="width:${pr}%"></i>
@@ -957,7 +957,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612100734';
+const AK = 'mr_auth', BUILD = '202612100805';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
@@ -970,7 +970,8 @@ async function descifrar(url, pin){
 /* ---------- HERRAMIENTAS: acciones comerciales vigentes (cifradas; la llave viene dentro del PIN de cada perfil) ---------- */
 let HK = null, HERR = null, VI = 0, ZOOM = 1;
 async function cargarHerr(){
-  const r = await fetch('data/herr.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
+  // Dexter 10 dic: con versión (meta.herr_v) el service worker lo guarda y solo se baja cuando cambia.
+  const hv = META && META.herr_v, r = await fetch(hv ? 'data/herr.json?v=' + hv : 'data/herr.json?t=' + Date.now(), hv ? {} : {cache: 'no-store'}); if (!r.ok) throw new Error('red');
   const o = await r.json(), key = await crypto.subtle.importKey('raw', b64(HK), 'AES-GCM', false, ['decrypt']);
   const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(o.i)}, key, b64(o.c));
   HERR = JSON.parse(new TextDecoder().decode(pt)); HERR.acc = [];
