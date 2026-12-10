@@ -64,6 +64,7 @@ h2 span{color:var(--mute);font-size:13px;font-weight:700}
 .tile b{display:block;font-size:clamp(24px,8vw,32px);font-weight:900;line-height:1.05;white-space:nowrap}.tile small{display:block;font-size:12px;font-weight:700;color:var(--mute);line-height:1.2;margin-top:3px}
 .tile.n{background:var(--navy);color:#fff;border:1px solid var(--nb)}.tile.n small{color:var(--cyan)}
 .tile.r b{color:#C00000}
+.etpv{cursor:pointer}.etpv .t{display:flex;justify-content:space-between;font-weight:900;font-size:14px;color:var(--navy)}.etpv .row{display:flex;gap:12px;align-items:center}.etpv .n{min-width:88px;text-align:center}.etpv .n b{display:block;font-size:32px;font-weight:900;color:#B26B00;line-height:1}.etpv.ok .n b{color:#1E8E3E}.etpv .n small{display:block;font-size:11px;font-weight:700;color:var(--mute);line-height:1.2}.etpv p{margin:0;font-size:13px}.etpv .ver{color:var(--cyan);font-weight:900;white-space:nowrap}
 .etpc{display:flex;gap:12px;align-items:center;cursor:pointer}.etpc .n{min-width:92px;text-align:center}.etpc .n b{display:block;font-size:34px;font-weight:900;color:var(--navy);line-height:1}.etpc .n small{display:block;font-size:11px;font-weight:700;color:var(--mute);line-height:1.2}.etpc p{margin:0;font-size:13px}.etpc.ok .n b{color:#1E8E3E}.etpc .sp{color:#8A5A00;font-weight:700}h2 .mut{float:right;font-size:12px;color:var(--mute);font-weight:700}
 .prog .t{display:flex;justify-content:space-between;font-weight:900;font-size:14px;gap:8px;flex-wrap:wrap}
 .track{position:relative;height:18px;background:var(--soft);border-radius:9px;margin:28px 0 30px}
@@ -570,10 +571,17 @@ function etpHoy(R, visita){
 function etpCard(R, visita, cuando){
   if (!R.etp && !R.well?.ef?.length) return '';
   const {L, hay, pend, falt, u} = etpHoy(R, visita);
-  const ft = falt != null ? (falt ? `Te falta${falt === 1 ? '' : 'n'} <b>${fmt(falt)} único${falt === 1 ? '' : 's'}</b> para estar al 100% el lun 21 dic (vas ${esc(u.alc)}).` : '<b>Únicos al 100%.</b> Cada cliente nuevo suma.') : '';
+  const m = num(u?.meta) || 0, r = num(u?.real) || 0, al = m ? r / m * 100 : 0, w = Math.min(100, al);
+  const d0 = hoyL(), ini = new Date(d0.getFullYear(), 11, 1), lim = new Date(d0.getFullYear(), 11, 21);
+  const hab = (x, y) => { let n = 0; const z = new Date(x); while (z <= y){ if (z.getDay() !== 0) n++; z.setDate(z.getDate() + 1); } return n; };
+  const run = Math.min(100, hab(ini, new Date(d0.getTime() - 864e5)) / hab(ini, lim) * 100);
+  const col = al >= 100 ? '#1E8E3E' : al >= run ? 'var(--cyan)' : '#E0A100';
   return `<h2>ETP CLIENTES ÚNICOS <span class="mut">${esc(cuando)}</span></h2>
-   <div class="card etpc${hay && !pend ? ' ok' : ''}" data-etp role="button"><div class="n"><b>${hay && !pend ? '✓' : pend}</b><small>${hay ? `clientes sin auditar que visitas ${esc(cuando)}` : `clientes con EF que visitas ${esc(cuando)}`}</small></div>
-    <p>${ft} ${hay ? `De ${L.length} clientes de la base ${esc(cuando)}, ${L.length - pend} ya tienen ETP.` : '<span class="sp">Auditado sí/no por cliente: pendiente.</span>'} Toca para ver la lista.</p></div>`;
+   <div class="card prog etpv${hay && !pend ? ' ok' : ''}" data-etp role="button">
+    <div class="t"><span>Únicos diciembre</span><span>${fmt(r)} de ${fmt(m)} · <b style="color:${col}">${Math.round(al)}%</b></span></div>
+    <div class="track" role="img" aria-label="Alcance de clientes únicos ${Math.round(al)}%"><i style="width:${w}%;background:${col}"></i><span class="mk" style="left:${run}%">ritmo ${Math.round(run)}%</span><span class="mk q" style="left:calc(100% - 2px)">100% · 21 dic</span></div>
+    <div class="row"><div class="n"><b>${hay && !pend ? '✓' : pend}</b><small>${hay ? `sin auditar que visitas ${esc(cuando)}` : `con EF que visitas ${esc(cuando)}`}</small></div>
+     <p>${falt ? `Te falta${falt === 1 ? '' : 'n'} <b>${fmt(falt)} único${falt === 1 ? '' : 's'}</b> para el 100%.` : '<b>¡Únicos al 100%!</b>'}${hay ? ` ${L.length - pend} de ${L.length} de hoy ya tienen ETP.` : ''} <span class="ver">Ver lista ›</span></p></div></div>`;
 }
 function verEtp(){
   const R = D.rutas[ruta], d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, {L, hay, sinF} = etpHoy(R, visita);
@@ -724,11 +732,11 @@ function actResumen(R, enDia){
 const actCard = (R, enDia, cuando, letras) => { const A = actResumen(R, enDia); if (!A.some(a => a.mes || a.sinA || a.rgHoy)) return '';
   // Sebas 10 dic: "listos sin aceptar" = solo los del día que se revisa; para ver totales, elegir todos los días.
   const rgT = (R.sug || []).filter(regAlguna), rg = rgT.filter(c => enDia(c.f)).length, rgHoy = rg, rgOtros = rgT.length - rg;
-  return `<h2>OPORTUNIDAD DE ACTIVACIÓN <span>${esc(cuando)}</span></h2>${rg ? `<button type="button" class="alerta" data-reg="${esc(R.ruta || ruta)}" data-dl="${esc(letras || '')}">⚠️ <b>${rg} ${rg === 1 ? 'cliente listo' : 'clientes listos'} ${esc(cuando)}, solo falta que ${rg === 1 ? 'acepte' : 'acepten'}</b><small>Ya llegaron a su meta y no han aceptado el desafío en PepsiChat${rgOtros ? ` · +${rgOtros} en otros días (elige varios días para verlos)` : ''}. Pídeles que entren a la app y toquen Aceptar. Toca para ${rg === 1 ? 'abrir su ficha' : 'verlos'}.</small></button>` : ''}<div class="act">${A.map(a => `<button type="button" class="at" data-act="${a.k}">
+  return `<h2>OPORTUNIDAD DE ACTIVACIÓN <span>${esc(cuando)}</span></h2>${rg ? `<button type="button" class="alerta" data-reg="${esc(R.ruta || ruta)}" data-dl="${esc(letras || '')}">⚠️ <b>${rg} ${rg === 1 ? 'cliente listo' : 'clientes listos'} ${esc(cuando)}, solo falta que ${rg === 1 ? 'acepte' : 'acepten'}</b><small>Ya llegaron a su meta${rgOtros ? ` · +${rgOtros} en otros días` : ''}. Toca para ${rg === 1 ? 'abrir su ficha' : 'verlos'}.</small></button>` : ''}<div class="act">${A.map(a => `<button type="button" class="at" data-act="${a.k}">
     <small>${esc(a.nom)}</small><b>${a.hoy}</b><span>por activar ${esc(cuando)}</span>
     <em>a ${a.u === 'Q' ? 'Q' + a.thr : a.thr + ' cjs'} o menos · ${a.mes} en el mes${a.sinA ? ` · +${a.sinA} sin aceptar` : ''}${a.rgHoy ? ` · <strong>⚠️ ${a.rgHoy} ya llegó sin aceptar</strong>` : ''}</em>
     <i>Nec. ${a.nec ? esc(a.nec) + ' al día' : '✓'}${a.pts ? ` · Q${fmt(Math.round(a.pts / 100))} en puntos` : ''}</i></button>`).join('')}</div>
-    <p class="legend">Clientes que ya están cerca de cumplir su desafío. Tócalo para ver la lista, de menor a mayor falta. Los que no han aceptado primero tienen que aceptarlo en PepsiChat.</p>`; };
+    <p class="legend">Clientes que ya están cerca de cumplir su desafío. Tócalo para ver la lista, de menor a mayor falta.</p>`; };
 const pasaFil = c => !FIL || (FIL === 'reg' ? regAlguna(c) : FIL.startsWith('a_') ? cerca(c, FIL.slice(2)) : FIL === 'cyg' ? (c.dz?.cyg ? c.dz.cyg.a === 1 : c.st?.des?.[0] === 1) : !!c.dz?.[FIL]);
 const qPts = p => `${fmt(p)} pts = Q${fmt(Math.round(p / 100))}`;  // 100 Pepsi Puntos = Q1 (monedero)
 function desLineas(c, todos){  // una línea por desafío: aceptado, meta, acumulado, falta y puntos en juego / ganados
@@ -998,13 +1006,13 @@ function verRegaladas(rutas, dl){  // Sebas 10 dic: solo clientes de los días e
   const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
   ov.innerHTML = `<div class="hbar"><div><small>Ya llegaron a su meta y no han aceptado el desafío</small><b>⚠️ ${L.length} listos, solo falta que acepten</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
    <div class="in">${L.map(({r, c}) => `<div class="opc" data-fc="${esc(c.c)}" data-fr="${esc(r)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(D.rutas[r].ev)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f || 'sin frecuencia')}</small></div>${desLineas(c, false).filter(x => x.rg).map(x => `<div class="des rg"><b>${esc(x.b)}</b><small>${esc(x.t)}</small></div>`).join('')}<div class="nx"><span>Ver ficha del cliente ›</span></div></div>`).join('')}
-   <p class="legend">Pídele al cliente que entre a PepsiChat y toque Aceptar en el desafío: ya cumplió, solo falta ese paso para que cuente la activación y gane sus puntos.</p></div>`;
+   </div>`;
   document.body.appendChild(ov);
 }
 function agReg(){  // Sebas 9 dic: activaciones regaladas por ruta (ya llegaron a la meta y no han aceptado)
   const L = D.ranking.map(x => { const cs = (D.rutas[x.ruta].sug || []).filter(c => regAlguna(c) && enSel(c.f)); return {ev: D.rutas[x.ruta].ev, r: x.ruta, n: cs.length}; }).filter(x => x.n).sort((a, b) => b.n - a.n);
   const t = L.reduce((s, x) => s + x.n, 0); if (!t) return '';
-  return `<button type="button" class="alerta" data-reg="${esc(L.map(x => x.r).join(','))}" data-dl="${esc(SEL.map(d => LET[d.getDay()]).join(''))}">⚠️ <b>${t} clientes listos ${esc(selTxt())}, solo falta que acepten</b><small>Ya llegaron a su meta (cajas o Q de Meta 1) y no han aceptado el desafío en PepsiChat: ${L.map(x => `${esc(x.ev)} ${x.n}`).join(' · ')}. Toca para verlos.</small></button>`;
+  return `<button type="button" class="alerta" data-reg="${esc(L.map(x => x.r).join(','))}" data-dl="${esc(SEL.map(d => LET[d.getDay()]).join(''))}">⚠️ <b>${t} clientes listos ${esc(selTxt())}, solo falta que acepten</b><small>Ya llegaron a su meta: ${L.map(x => `${esc(x.ev)} ${x.n}`).join(' · ')}. Toca para verlos.</small></button>`;
 }
 function vAgOpp(){
   const ds = elDia();
@@ -1141,7 +1149,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101708';
+const AK = 'mr_auth', BUILD = '202612101711';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
