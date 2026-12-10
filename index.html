@@ -468,6 +468,7 @@ function armarAgencia(){
     vol: {colas: vol('colas'), mo: vol('mo')}, ind,
     sueldazo: {llave: z0.llave, marcas_ab: `${llaves} de ${RS.length}`, oblig: '—', q: '', marcas, agr: true},
     ori: oriAgencia(RS, vol('colas'), ind),
+    pp_fecha: RS.find(R => R.pp_fecha)?.pp_fecha,  /* Sebas 10 dic: Pepsi Puntos también en la ficha abierta desde Agencia / Mi Mesa */
     etp: RS.some(R => R.etp) ? {fecha: RS.find(R => R.etp).etp.fecha, cli: Object.assign({}, ...RS.map(R => R.etp?.cli || {}))} : null,
     sug: RS.flatMap(R => tag(R.sug, R)), clientes: RS.flatMap(R => tag(R.clientes, R)),
     well: W.length ? {parque: S(W.map(R => R.well.parque)), leidos: S(W.map(R => R.well.leidos)), faltan: S(W.map(R => R.well.faltan)), ayer: null, al, ef: W.flatMap(R => tag(R.well.ef, R))} : null};
@@ -1175,7 +1176,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101733';
+const AK = 'mr_auth', BUILD = '202612101735';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
