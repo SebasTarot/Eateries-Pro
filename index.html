@@ -222,6 +222,19 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
 .inst{background:var(--card);border-radius:14px;padding:12px;margin-top:18px;font-size:14px;display:flex;gap:10px;align-items:center}
 .inst button{border:0;background:var(--navy);color:#fff;border-radius:10px;padding:8px 12px;font-weight:900;min-height:40px;cursor:pointer;white-space:nowrap}
 .fade{animation:f .25s ease}@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.wl .kp{display:flex;justify-content:space-between;align-items:center;gap:8px}.wl .big{font-size:38px;font-weight:800}
+.wbar{height:10px;background:var(--soft);border-radius:5px;position:relative;margin:8px 0}.wbar i{display:block;height:10px;border-radius:5px}.wbar span{position:absolute;left:96%;top:-4px;height:18px;border-left:2px dashed var(--ink)}
+.wmini{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wmini b{font-size:26px}.wmini span{flex:1;font-size:14px}.wmini i{font-style:normal;background:var(--navy);color:#fff;border-radius:9px;padding:5px 9px;font-size:13px;font-weight:700}
+.wnec{background:var(--navy);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+.wal{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.wal span,.wcp{font-size:12px;border-radius:9px;padding:2px 8px;color:#fff;margin-right:4px}.wct{display:block;color:var(--mute);margin-top:6px}
+.wch{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.wch .f{font-size:13px;border:1px solid var(--cyan);color:var(--ink);border-radius:14px;padding:6px 12px;background:var(--card);cursor:pointer}.wch .f.on{background:var(--cyan);color:#fff}
+#lmap{height:52vh;border-radius:14px;border:1px solid var(--line);background:var(--soft);z-index:0}
+.wley{display:flex;gap:10px;font-size:12px;padding:6px 2px;flex-wrap:wrap;color:var(--mute)}.wley i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.wit{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 2px}.wit:first-child{border-top:0}.wit small{display:block;color:var(--mute)}
+.wgo{background:var(--cyan);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-weight:700;font-size:14px;cursor:pointer;flex:none}
+#wsheet{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:3000}#wsheet .b{background:var(--card);color:var(--ink);width:100%;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#wsheet small{display:block;color:var(--mute);margin-bottom:6px}#wsheet a,#wsheet button{display:block;width:100%;text-align:center;margin:8px 0;padding:14px;border-radius:12px;font-weight:700;font-size:16px;text-decoration:none;border:0}
+#wsheet .gm{background:#1a73e8;color:#fff}#wsheet .wz{background:#33CCFF;color:#0F2A47}#wsheet .cx{background:var(--soft);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.fade{animation:none}}
 </style>
 </head>
@@ -239,6 +252,7 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
   <button role="tab" id="t-hoy" data-v="hoy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoy</button>
   <button role="tab" id="t-num" data-v="num"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Números</button>
   <button role="tab" id="t-cli" data-v="cli"><svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9h18v11H3zM9 20v-6h6v6"/></svg>Clientes</button>
+  <button role="tab" id="t-map" data-v="map"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Mapa</button>
   <button role="tab" id="t-rk" data-v="rk"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg>Ranking</button>
   <button role="tab" id="t-ag" data-v="ag" class="own"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Agencia</button>
   <button role="tab" id="t-uso" data-v="uso" class="usot"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Uso</button>
@@ -254,8 +268,8 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 const ABR = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], LET = ['', 'L','M','R','J','V','S'];
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const LOGO = {pepsi: 'pepsi.png', salutaris: 'salutaris.png'};
-const VISTAS = ['hoy','num','cli','rk','ag','uso'];
-const tabNom = {hoy: 'Hoy', num: 'Números', cli: 'Clientes', rk: 'Ranking', ag: 'Agencia', uso: 'Uso'};
+const VISTAS = ['hoy','num','cli','map','rk','ag','uso'];
+const tabNom = {hoy: 'Hoy', num: 'Números', cli: 'Clientes', map: 'Mapa', rk: 'Ranking', ag: 'Agencia', uso: 'Uso'};
 let ROL = '', D = null, ruta = null, vista = 'hoy', dia = null, owner = false, AG = null, abierto = null, META = null, quien = null;
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
@@ -417,6 +431,7 @@ function vNum(){
   return `<h2>VOLUMEN DICIEMBRE</h2><div class="vols">${volCard('COLAS', R.vol.colas, 'pepsi')}${volCard('MARCAS ORO', R.vol.mo)}</div>
    <h2>INDICADORES RPM</h2><div class="tbl"><table><thead><tr><th>Indicador</th><th>Meta</th><th>Real</th><th>Alc.</th><th>Ayer</th><th>Nec.</th><th>Pos.</th></tr></thead><tbody>${filas}</tbody></table></div>
    <p class="legend">Número chico = peso en el RPM · Pos. = tu lugar entre las 13 rutas · Alc. en color = contra tus propios indicadores (rojo = el que más te falta, verde = el mejor; 0% siempre rojo). Para compararte con otras rutas: Pos. y Ranking · Ayer verde = hiciste tu Nec.; rojo = no; ▼ = bajó (alerta).</p>
+   ${R.well ? `<h2>WELLINGTON · LECTURA DE EF</h2>${wellCard(R.well)}` : ''}
    <h2>SUELDAZO <span>${esc(S.llave)}</span></h2>
    <div class="llave">Llevas ${esc(S.marcas_ab)} marcas<span>obligatorias ${esc(S.oblig)} · ${esc(S.q || 'Q0')}</span></div>
    <div class="sz">${S.marcas.map(m => `<div style="background:${CSZ(m.alc)}"><div class="m">${esc(m.marca)}${m.oblig ? ' ★' : ''}</div>
@@ -654,6 +669,69 @@ function vCli(){
    <p class="legend"><b>Ofrécele:</b> lo que más suma para ti con ese cliente, en orden. Colas y Marcas Oro = cajas por visita para que llegue a su promedio de los últimos 3 meses, repartidas en las visitas que le quedan en el mes. Coberturas = productos foco que no ha comprado este mes, primero los que más necesita tu ruta. Raya punteada = ya compró parte. Datos del MP del día.</p>`;
 }
 
+/* ---------- MAPA + WELLINGTON (Sebas 10 dic, prototipo Jarvis): EF por leer del día sobre el mapa, Ir = Google Maps o Waze ---------- */
+const WAL = {'90': ['Sin leer +90 días', '#C62828'], 'lej': ['Lejos del cliente', '#7B3FA0'], 'otra': ['Lo lee otra ruta', '#555'], 'uso': ['Poco uso', '#0099CC']};  // etiquetas sencillas (Sebas 10 dic)
+const WDIAS = [['L', 'Lun'], ['M', 'Mar'], ['R', 'Mié'], ['J', 'Jue'], ['V', 'Vie'], ['S', 'Sáb']];
+let WM = 'hoy', WD = (WDIAS[(new Date().getDay() + 6) % 7] || WDIAS[0])[0], WEF = [], LMAP = null;
+const wcol = e => e.ok ? '#2E8B57' : e.a.includes('90') ? '#C62828' : e.a.includes('lej') ? '#7B3FA0' : '#E08E0B';
+function habHasta(y, m, d){ const h = hoyL(), f = new Date(y, m - 1, d); let n = 0; for (const x = new Date(h); x <= f; x.setDate(x.getDate() + 1)) if (x.getDay() !== 0) n++; return Math.max(1, n); }
+function wellCard(W){
+  const p = W.parque ? W.leidos / W.parque * 100 : 0, c = p >= 96 ? '#2E8B57' : p >= 80 ? '#E08E0B' : '#C62828';
+  return `<div class="card wl"><div class="kp"><span class="big" style="color:${c}">${p.toFixed(0)}%</span><span style="text-align:right">Meta 96%<br><b>${fmt(W.leidos)} de ${fmt(W.parque)} EF leídos</b></span></div>
+   <div class="wbar"><i style="width:${Math.min(100, p)}%;background:${c}"></i><span></span></div>
+   <div class="kp"><span>Faltan para 96%: <b>${fmt(W.faltan)} EF</b></span><span>Ayer: <b>${W.ayer == null ? 's/d' : esc(W.ayer)}</b></span></div>
+   ${W.faltan ? `<div class="wnec">Nec. <b>${Math.ceil(W.faltan / habHasta(2026, 12, 21))} EF por día</b> para estar al 96% el lun 21 dic</div>` : '<div class="wnec">¡Meta 96% cumplida!</div>'}
+   <div class="wal">${Object.entries(W.al || {}).filter(([k, v]) => v && WAL[k]).map(([k, v]) => `<span style="background:${WAL[k][1]}">${WAL[k][0]}: ${v}</span>`).join('')}</div>
+   <small class="wct">Corte Wellington ${esc((D.well_corte || '').split('-').reverse().slice(0, 2).join('/'))}</small></div>`;
+}
+function vMapa(){
+  const R = D.rutas[ruta], W = R.well;
+  if (!W) return `<div class="card"><b>Sin datos de Wellington para esta ruta.</b></div>`;
+  const ef = W.ef.filter(e => e.la);
+  WEF = WM === 'todos' ? ef : WM === 'alertas' ? ef.filter(e => e.a.length) : ef.filter(e => !e.ok && (e.f || '').includes(WD)).sort((a, b) => b.d - a.d);
+  const tit = WM === 'hoy' ? 'Leer hoy · ' + WDIAS.find(d => d[0] === WD)[1].toLowerCase() : WM === 'alertas' ? 'EF con alerta' : 'Todos tus EF';
+  const p = W.parque ? W.leidos / W.parque * 100 : 0, c = p >= 96 ? '#2E8B57' : p >= 80 ? '#E08E0B' : '#C62828';
+  return `<div class="card wmini"><b style="color:${c}">${p.toFixed(0)}%</b><span>${fmt(W.leidos)} de ${fmt(W.parque)} EF leídos · meta 96%</span>${W.faltan ? `<i>Nec. ${Math.ceil(W.faltan / habHasta(2026, 12, 21))} EF/día al 21 dic</i>` : '<i>Meta ✓</i>'}</div>
+   <div class="wch">${WDIAS.map(([k, n]) => `<button class="f${k === WD && WM === 'hoy' ? ' on' : ''}" data-wd="${k}">${n}</button>`).join('')}</div>
+   <div class="wch">${[['hoy', 'Leer hoy'], ['todos', 'Todos los EF'], ['alertas', 'Alertas']].map(([k, n]) => `<button class="f${k === WM ? ' on' : ''}" data-wm="${k}">${n}</button>`).join('')}</div>
+   <div id="lmap"></div>
+   <div class="wley"><span><i style="background:#2E8B57"></i>Ya leído</span><span><i style="background:#E08E0B"></i>Leer</span><span><i style="background:#C62828"></i>Sin leer +90 días</span><span><i style="background:#7B3FA0"></i>Lejos del cliente</span></div>
+   <h2>${esc(tit)} · ${WEF.length}</h2>
+   <div class="card wlist">${WEF.length ? WEF.map((e, i) => `<div class="wit"><div><b>${esc(e.n)}</b><small>${esc(e.m)} · serie ${esc(e.s)} · ${esc(e.f || 'sin frec.')}</small>
+     <div>${e.ok ? '<span class="wcp" style="background:#2E8B57">Ya leído</span>' : `<span class="wcp" style="background:#8A94A3">Sin leer hace ${esc(e.d)} días</span>`}${e.a.map(k => WAL[k] ? `<span class="wcp" style="background:${WAL[k][1]}">${WAL[k][0]}</span>` : '').join('')}</div></div>
+     <button class="wgo" data-ir="${i}">Ir ➜</button></div>`).join('') : '<p>Nada pendiente con este filtro.</p>'}</div>
+   <p class="legend">El detalle de Wellington está en Números. Punto = última coordenada de LECTURA del equipo frío. Ir abre Google Maps o Waze. Meta Wellington 96% del parque leído al 21 dic.</p>`;
+}
+function cargarLeaflet(){
+  if (window.L) return Promise.resolve();
+  if (!document.getElementById('lfcss')) { const l = document.createElement('link'); l.id = 'lfcss'; l.rel = 'stylesheet'; l.href = 'leaflet.css'; document.head.appendChild(l); }
+  return window._lfp ||= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'leaflet.js'; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+}
+function mapaIniciar(){
+  const el = document.getElementById('lmap'); if (!el) return;
+  cargarLeaflet().then(() => {
+    if (!document.body.contains(el)) return;
+    if (LMAP) { LMAP.remove(); LMAP = null; }
+    LMAP = L.map(el); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(LMAP);
+    const pts = [];
+    WEF.forEach((e, i) => { L.circleMarker([e.la, e.lo], {radius: WM === 'hoy' ? 8 : 6, color: '#fff', weight: 1.5, fillColor: wcol(e), fillOpacity: .95}).addTo(LMAP)
+      .bindPopup(`<b>${esc(e.n)}</b><br>${esc(e.m)} · serie ${esc(e.s)}<br>${e.ok ? 'Ya leído este mes' : 'Sin leer hace ' + esc(e.d) + ' días'}<br><button class="wgo" data-ir="${i}">Ir ➜</button>`);
+      if (e.la > 14.2 && e.la < 15.05 && e.lo > -91 && e.lo < -90.2) pts.push([e.la, e.lo]); });
+    if (pts.length) LMAP.fitBounds(pts, {padding: [25, 25], maxZoom: 16}); else LMAP.setView([14.62, -90.53], 12);
+  }).catch(() => { el.innerHTML = '<p style="padding:12px">No se pudo cargar el mapa (sin señal). La lista de abajo sí funciona.</p>'; });
+}
+function irEF(i){
+  const e = WEF[i]; if (!e) return; log('ir', e.c);
+  document.getElementById('wsheet')?.remove();
+  const d = document.createElement('div'); d.id = 'wsheet';
+  d.innerHTML = `<div class="b"><b>${esc(e.n)}</b><small>${esc(e.m)} · serie ${esc(e.s)}</small>
+    <a class="gm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${e.la},${e.lo}&travelmode=driving">Abrir en Google Maps</a>
+    <a class="wz" target="_blank" rel="noopener" href="https://waze.com/ul?ll=${e.la},${e.lo}&navigate=yes">Abrir en Waze</a>
+    <button class="cx">Cancelar</button></div>`;
+  d.onclick = ev => { if (ev.target === d || ev.target.classList.contains('cx') || ev.target.closest('a')) d.remove(); };
+  document.body.appendChild(d);
+}
+
 /* ---------- RANKING ---------- */
 function vRk(){
   const mx = Math.max(...D.ranking.map(x => num(x.pond) || 0), 1);
@@ -754,14 +832,18 @@ function render(){
   $('#app').classList.toggle('wide', vista === 'ag' || vista === 'uso');
   header();
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === vista));
-  const html = {hoy: vHoy, num: vNum, cli: vCli, rk: vRk, ag: vAg, uso: vUso}[vista]();
+  const html = {hoy: vHoy, num: vNum, cli: vCli, map: vMapa, rk: vRk, ag: vAg, uso: vUso}[vista]();
   $('#main').innerHTML = `<div class="fade">${html}<p class="foot">Datos de la matinal del ${esc(D.fecha_txt)} (mismos números y cálculos). Clientes: lista Jarvis + El Chef ${esc(D.clientes_fuente)}. Actualizado ${esc(D.generado)}.</p></div>`;
+  if (vista === 'map') mapaIniciar();
 }
 function setRuta(r){ if (!D.rutas[r]) return; ruta = r; store.set('ev_ruta', r); if (location.hash !== '#r' + r) history.replaceState(null, '', '#r' + r); log('ruta', D.rutas[r].ev); render(); }
 
 document.addEventListener('click', e => {
   const k = e.target.closest('.chk'); if (k){ const key = vkey(ruta, dia, k.dataset.c); if (store.get(key)) store.del(key); else { store.set(key, '1'); log('visitado', k.dataset.c); } render(); return; }
   const g = e.target.closest('[data-go]'); if (g){ abierto = abierto === g.dataset.go ? null : g.dataset.go; render(); return; }
+  const wi = e.target.closest('[data-ir]'); if (wi){ irEF(+wi.dataset.ir); return; }
+  const wm = e.target.closest('[data-wm]'); if (wm){ WM = wm.dataset.wm; log('mapa', WM); render(); return; }
+  const wd = e.target.closest('[data-wd]'); if (wd){ WD = wd.dataset.wd; log('mapa día', WD); render(); return; }
   const r = e.target.closest('[data-r]'); if (r){ if (vista === 'ag' || vista === 'uso' || r.classList.contains('rk') || r.tagName === 'TR' || r.classList.contains('open')){ vista = 'hoy'; scrollTo(0, 0); } setRuta(r.dataset.r); return; }
   const t = e.target.closest('.tabs button'); if (t){ if (t.dataset.v === 'uso') USO = null; vista = t.dataset.v; store.set('ev_vista', vista); log('tab', tabNom[vista]); render(); scrollTo(0, 0); return; }
   const rgb = e.target.closest('[data-reg]'); if (rgb){ verRegaladas(rgb.dataset.reg.split(',').filter(Boolean)); return; }
@@ -807,7 +889,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092233';
+const AK = 'mr_auth', BUILD = '202612092255';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
