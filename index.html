@@ -64,6 +64,7 @@ h2 span{color:var(--mute);font-size:13px;font-weight:700}
 .tile b{display:block;font-size:clamp(24px,8vw,32px);font-weight:900;line-height:1.05;white-space:nowrap}.tile small{display:block;font-size:12px;font-weight:700;color:var(--mute);line-height:1.2;margin-top:3px}
 .tile.n{background:var(--navy);color:#fff;border:1px solid var(--nb)}.tile.n small{color:var(--cyan)}
 .tile.r b{color:#C00000}
+.pp{display:flex;gap:10px;margin-top:6px}.pp>div{flex:1;border-radius:12px;padding:8px 10px;background:linear-gradient(135deg,#0B2E6B,#1453B8);color:#fff}.pp>div.q{background:linear-gradient(135deg,#0F7A3A,#2DBE5C)}.pp b{display:block;font-size:22px;font-weight:900;line-height:1.1}.pp small{display:block;font-size:11px;font-weight:700;opacity:.85}.pp.cero>div{background:#EEF2F7;color:var(--mute)}
 .etpv{cursor:pointer}.etpv .t{display:flex;justify-content:space-between;font-weight:900;font-size:14px;color:var(--navy)}.etpv .row{display:flex;gap:12px;align-items:center}.etpv .n{min-width:88px;text-align:center}.etpv .n b{display:block;font-size:32px;font-weight:900;color:#B26B00;line-height:1}.etpv.ok .n b{color:#1E8E3E}.etpv .n small{display:block;font-size:11px;font-weight:700;color:var(--mute);line-height:1.2}.etpv p{margin:0;font-size:13px}.etpv .ver{color:var(--cyan);font-weight:900;white-space:nowrap}
 .etpc{display:flex;gap:12px;align-items:center;cursor:pointer}.etpc .n{min-width:92px;text-align:center}.etpc .n b{display:block;font-size:34px;font-weight:900;color:var(--navy);line-height:1}.etpc .n small{display:block;font-size:11px;font-weight:700;color:var(--mute);line-height:1.2}.etpc p{margin:0;font-size:13px}.etpc.ok .n b{color:#1E8E3E}.etpc .sp{color:#8A5A00;font-weight:700}h2 .mut{float:right;font-size:12px;color:var(--mute);font-weight:700}
 .prog .t{display:flex;justify-content:space-between;font-weight:900;font-size:14px;gap:8px;flex-wrap:wrap}
@@ -882,6 +883,7 @@ function abrirCliente(cod){
         : `<div class="${x.ok == null ? 'nd' : 'si'}"><span>${x.ok == null ? '–' : '✓'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`; }).join('')}</div>`).join('')}
     ${(() => { const R0 = D.rutas[ruta], n = efClientes(R0).get(String(c.c).replace(/^0+/, '')) || 0, enB = c.au != null; if (!n && !enB) return '';
       return `<h3>ETP CLIENTES ÚNICOS</h3><div class="des ${enB && c.au ? 'ok' : ''}"><b>${n ? n + ' EF · ' : ''}${!enB ? (R0.etp ? 'no está en la base de únicos' : 'sin auditar') : c.au ? '✓ Ya tiene ETP este mes' : 'Sin auditar este mes'}</b><small>${!enB ? '' : c.au ? 'Ya cuenta como cliente único.' : 'Hazle la auditoría ETP para sumar un cliente único.'}</small></div>`; })()}
+    ${D.rutas[ruta].pp_fecha || c.pp ? `<h3>PEPSI PUNTOS</h3><div class="pp${c.pp ? '' : ' cero'}"><div><b>${fmt(c.pp || 0)} pts</b><small>disponibles en su PepsiChat</small></div><div class="q"><b>Q${(c.pp || 0) >= 10000 ? fmt(c.pp / 100) : ((c.pp || 0) / 100).toFixed(2)}</b><small>para canjear</small></div></div>${c.pp ? `<p class="hint">Úsalos para negociar: con esos puntos puede canjear producto, Pepsi Bono y más.</p>` : ''}` : ''}
     ${c.mau == null ? '' : `<h3>MAU CON APP</h3><div class="des ${c.mau ? 'ok' : 'no'}"><b>${c.mau ? '✓ Ya es MAU con App este mes' : 'Pendiente: todavía no es MAU con App este mes'}</b><small>${c.mau ? 'Ya cuenta para tu meta de MAU con App.' : 'Que use PepsiChat este mes para que cuente en tu meta de MAU con App (Q300 al 100%).'}</small></div>`}
     ${(() => { const L2 = desLineas(c, true); return L2.length ? `<h3>DESAFÍOS PEPSICHAT</h3>${L2.map(x => { const h = x.k && hTiene(ruta, 'des', c.c, x.k);
       return `<div class="des ${h ? 'ok' : x.ok ? 'ok' : x.rg ? 'rg' : x.no ? 'no' : ''}"><b>${h ? '✓ ' + esc(x.b.replace(/^⚠️ /, '').split(' · ')[0]) + ' · ACEPTÓ HOY' : esc(x.b)}</b><small>${esc(x.t)}</small>${x.k ? `<button type="button" class="hd" data-hd="${x.k}" data-hcc="${esc(c.c)}">${h ? 'Deshacer' : 'Ya lo aceptó hoy'}</button>` : ''}</div>`; }).join('')}<p class="legend">Los desafíos viven solo en PepsiChat: el cliente los acepta desde la app y ahí ve su meta, su acumulado y sus puntos. 100 Pepsi Puntos = Q1 para canjear por producto, Pepsi Bonos (descuento en su factura), combustible, rifas o comida. Úsalo como argumento.</p>` : ''; })()}
@@ -1155,7 +1157,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101717';
+const AK = 'mr_auth', BUILD = '202612101728';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
