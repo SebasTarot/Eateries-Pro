@@ -155,7 +155,7 @@ tr[data-r]{cursor:pointer}
 .ord{display:flex;align-items:center;gap:6px;margin:8px 0 2px;flex-wrap:wrap}.ord small{font-size:11px;font-weight:900;color:var(--mute);letter-spacing:.06em;margin-right:2px}.ord button{border:2px solid var(--cyan);background:var(--card);color:var(--navy);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;font-weight:900;cursor:pointer}.ord button[aria-pressed=true]{background:var(--cyan);color:#fff}.pc{color:#B26B00}
 .bqr .sec{padding:7px 14px;font-size:11px;font-weight:900;letter-spacing:.06em;color:var(--cyan);background:#F4F8FB;text-transform:uppercase}
 .multi{margin:6px 0 2px}.multi button{border:0;background:none;color:var(--cyan);font:inherit;font-size:13px;font-weight:900;cursor:pointer;padding:4px 0}.multi button[aria-pressed=true]{color:var(--navy)}
-.des{margin-top:6px;background:#FFF6E0;border-radius:10px;padding:6px 10px;font-size:12px;color:#6B4E00;font-weight:700}.des b{display:block;color:#8A5A00;font-weight:900}.des small{display:block;font-size:11px;color:var(--mute)}.des.ok{background:#E3F5E8;color:#1E7B3A}.des.ok b{color:#1E7B3A}.act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.act .at{border:0;text-align:left;background:#fff;border-radius:14px;padding:10px;box-shadow:0 1px 3px rgba(15,42,71,.12);cursor:pointer;font-family:inherit;color:var(--navy)}.act .at small{display:block;font-size:11px;font-weight:900;color:var(--mute);text-transform:uppercase}.act .at b{display:block;font-size:34px;font-weight:900;line-height:1.1}.act .at span{display:block;font-size:12px;font-weight:800}.act .at em{display:block;font-style:normal;font-size:11px;color:var(--mute);margin-top:4px}.act .at i{display:block;font-style:normal;font-size:11px;font-weight:900;margin-top:6px;background:var(--navy);color:#fff;border-radius:8px;padding:3px 6px}.des.no{background:#EEF2F7;color:#36506B}.des.no b{color:#0F2A47}
+.des{margin-top:6px;background:#FFF6E0;border-radius:10px;padding:6px 10px;font-size:12px;color:#6B4E00;font-weight:700}.des b{display:block;color:#8A5A00;font-weight:900}.des small{display:block;font-size:11px;color:var(--mute)}.des.ok{background:#E3F5E8;color:#1E7B3A}.des.ok b{color:#1E7B3A}.des.rg{background:#FDE2E2;color:#8A1C1C;border:2px solid #C00000}.des.rg b{color:#C00000}.alerta{display:block;width:100%;text-align:left;border:2px solid #C00000;background:#FDE2E2;color:#8A1C1C;border-radius:14px;padding:10px 12px;margin:0 0 8px;font-family:inherit;cursor:pointer}.alerta b{font-size:16px;color:#C00000}.alerta small{display:block;font-size:12px;margin-top:3px}.act .at strong{color:#C00000}.act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.act .at{border:0;text-align:left;background:#fff;border-radius:14px;padding:10px;box-shadow:0 1px 3px rgba(15,42,71,.12);cursor:pointer;font-family:inherit;color:var(--navy)}.act .at small{display:block;font-size:11px;font-weight:900;color:var(--mute);text-transform:uppercase}.act .at b{display:block;font-size:34px;font-weight:900;line-height:1.1}.act .at span{display:block;font-size:12px;font-weight:800}.act .at em{display:block;font-style:normal;font-size:11px;color:var(--mute);margin-top:4px}.act .at i{display:block;font-style:normal;font-size:11px;font-weight:900;margin-top:6px;background:var(--navy);color:#fff;border-radius:8px;padding:3px 6px}.des.no{background:#EEF2F7;color:#36506B}.des.no b{color:#0F2A47}
 .bqr .no{padding:12px 14px;font-size:13px;color:var(--mute);font-weight:700}
 .ov{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:0 0 30px}
 .ov .hbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
@@ -468,55 +468,63 @@ const gap = c => { const co = c.co || [0, c.pu || 0, 0], m = c.m || [0, 0, 0];
 const n1 = x => x >= 100 ? fmt(x) : (Math.round(x * 10) / 10).toLocaleString('en-US');
 let FIL = '';  // Sebas 9 dic: filtrar por desafío PepsiChat. Fuente por cliente: export PBI de desafíos (desafios_cliente.py) -> c.dz; respaldo MP (c.st.des, solo 2 y 3★)
 const FILS = [['', 'Todos'], ['cyg', 'Compra y Gana aceptado'], ['pep', 'Desafío Pepsi'], ['oro', 'Desafío Oro']];
-const filtroBtns = () => `<div class="ord"><small>FILTRAR</small>${FILS.map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${FIL === k}">${n}</button>`).join('')}</div><div class="ord"><small>POR ACTIVAR</small>${ACT.map(([k, n, t, u]) => `<button type="button" data-fil="a_${k}" aria-pressed="${FIL === 'a_' + k}">${n.replace('Desafío ', '')} ≤${u === 'Q' ? 'Q' + t : t + ' cjs'}</button>`).join('')}</div>`;
+const filtroBtns = () => `<div class="ord"><small>FILTRAR</small>${FILS.map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${FIL === k}">${n}</button>`).join('')}</div><div class="ord"><small>POR ACTIVAR</small><button type="button" data-fil="reg" aria-pressed="${FIL === 'reg'}">⚠️ Listos sin aceptar</button>${ACT.map(([k, n, t, u]) => `<button type="button" data-fil="a_${k}" aria-pressed="${FIL === 'a_' + k}">${n.replace('Desafío ', '')} ≤${u === 'Q' ? 'Q' + t : t + ' cjs'}</button>`).join('')}</div>`;
 /* OPORTUNIDAD DE ACTIVACIÓN (Sebas 9 dic): clientes a ≤5 cajas de su meta en Pepsi y Oro, y a ≤Q300 de la Meta 1 en Compra y Gana.
    Cifra principal = aceptados que visita ese día (los que puede activar hoy); al lado el total del mes y los que están cerca pero NO han aceptado. */
 const ACT = [['pep', 'Desafío Pepsi', 5, 'cjs'], ['oro', 'Desafío Oro', 5, 'cjs'], ['cyg', 'Compra y Gana', 300, 'Q']];
 const ACT_IND = {pep: 'Desafío Pepsi', oro: 'Desafío Oro', cyg: 'Compra y Gana'};
-const cerca = (c, k) => { const d = c.dz?.[k]; if (!d || d.c) return false;
+/* REGALADAS (Sebas 9 dic): ya llegó a la meta (cajas o Q de Meta 1) pero NO ha aceptado el desafío en PepsiChat = activación que se pierde por no pedirle que acepte. */
+const regalada = (c, k) => { const d = c.dz?.[k]; if (!d || d.a || d.c) return false; return k === 'cyg' ? d.vn >= d.m[0] && d.m[0] > 0 : d.meta > 0 && d.vta >= d.meta; };
+const regAlguna = c => ACT.some(([k]) => regalada(c, k));
+const cerca = (c, k) => { const d = c.dz?.[k]; if (!d || d.c) return false; if (regalada(c, k)) return true;
   return k === 'cyg' ? !d.niv && d.nec > 0 && d.nec <= 300 : d.nec > 0 && d.nec <= 5; };
 const faltaDz = (c, k) => c.dz?.[k]?.nec ?? 1e9;
 function actResumen(R, enDia){
   return ACT.map(([k, nom, thr, u]) => { const L = (R.sug || []).filter(c => cerca(c, k));
-    const ac = L.filter(c => c.dz[k].a), hoy = ac.filter(c => enDia(c.f)), sinA = L.filter(c => !c.dz[k].a && enDia(c.f));
+    const ac = L.filter(c => c.dz[k].a), hoy = ac.filter(c => enDia(c.f)), sinA = L.filter(c => !c.dz[k].a && !regalada(c, k) && enDia(c.f));
+    const rg = L.filter(c => regalada(c, k)), rgHoy = rg.filter(c => enDia(c.f));
     const nec = R.ind?.find(x => x.et === ACT_IND[k])?.nec || '';
-    return {k, nom, thr, u, hoy: hoy.length, mes: ac.length, sinA: sinA.length, nec,
+    return {k, nom, thr, u, hoy: hoy.length, mes: ac.length, sinA: sinA.length, nec, rg: rg.length, rgHoy: rgHoy.length,
             pts: hoy.reduce((s, c) => s + (k === 'cyg' ? c.dz[k].p[0] : c.dz[k].pts), 0)}; });
 }
-const actCard = (R, enDia, cuando) => { const A = actResumen(R, enDia); if (!A.some(a => a.mes || a.sinA)) return '';
-  return `<h2>OPORTUNIDAD DE ACTIVACIÓN <span>${esc(cuando)}</span></h2><div class="act">${A.map(a => `<button type="button" class="at" data-act="${a.k}">
+const actCard = (R, enDia, cuando) => { const A = actResumen(R, enDia); if (!A.some(a => a.mes || a.sinA || a.rg)) return '';
+  const rg = A.reduce((s, a) => s + a.rg, 0), rgHoy = A.reduce((s, a) => s + a.rgHoy, 0);
+  return `<h2>OPORTUNIDAD DE ACTIVACIÓN <span>${esc(cuando)}</span></h2>${rg ? `<button type="button" class="alerta" data-fil="reg">⚠️ <b>${rg} ${rg === 1 ? 'cliente listo' : 'clientes listos'}, solo falta que ${rg === 1 ? 'acepte' : 'acepten'}</b><small>Ya llegaron a su meta y no han aceptado el desafío en PepsiChat${rgHoy ? ` · ${rgHoy} los visitas ${esc(cuando)}` : ''}. Pídeles que entren a la app y toquen Aceptar. Toca para verlos (todos los días).</small></button>` : ''}<div class="act">${A.map(a => `<button type="button" class="at" data-act="${a.k}">
     <small>${esc(a.nom)}</small><b>${a.hoy}</b><span>por activar ${esc(cuando)}</span>
-    <em>a ${a.u === 'Q' ? 'Q' + a.thr : a.thr + ' cjs'} o menos · ${a.mes} en el mes${a.sinA ? ` · +${a.sinA} sin aceptar` : ''}</em>
+    <em>a ${a.u === 'Q' ? 'Q' + a.thr : a.thr + ' cjs'} o menos · ${a.mes} en el mes${a.sinA ? ` · +${a.sinA} sin aceptar` : ''}${a.rg ? ` · <strong>⚠️ ${a.rg} ya llegó sin aceptar</strong>` : ''}</em>
     <i>Nec. ${a.nec ? esc(a.nec) + ' al día' : '✓'}${a.pts ? ` · Q${fmt(Math.round(a.pts / 100))} en puntos` : ''}</i></button>`).join('')}</div>
     <p class="legend">Clientes que ya están cerca de cumplir su desafío. Tócalo para ver la lista, de menor a mayor falta. Los que no han aceptado primero tienen que aceptarlo en PepsiChat.</p>`; };
-const pasaFil = c => !FIL || (FIL.startsWith('a_') ? cerca(c, FIL.slice(2)) : FIL === 'cyg' ? (c.dz?.cyg ? c.dz.cyg.a === 1 : c.st?.des?.[0] === 1) : !!c.dz?.[FIL]);
+const pasaFil = c => !FIL || (FIL === 'reg' ? regAlguna(c) : FIL.startsWith('a_') ? cerca(c, FIL.slice(2)) : FIL === 'cyg' ? (c.dz?.cyg ? c.dz.cyg.a === 1 : c.st?.des?.[0] === 1) : !!c.dz?.[FIL]);
 const qPts = p => `${fmt(p)} pts = Q${fmt(Math.round(p / 100))}`;  // 100 Pepsi Puntos = Q1 (monedero)
 function desLineas(c, todos){  // una línea por desafío: aceptado, meta, acumulado, falta y puntos en juego / ganados
   const z = c.dz || {}, out = [];
-  const vol = (k, nom) => { const d = z[k]; if (!d || (!d.a && !todos && FIL !== k)) return;
+  const vol = (k, nom) => { const d = z[k]; if (!d || (!d.a && !todos && FIL !== k && !regalada(c, k) && FIL !== 'a_' + k)) return;
     if (d.c) out.push({ok: true, b: `${nom} · ✓ CUMPLIDO`, t: `Meta ${fmt(d.meta)} cjs · lleva ${n1(d.vta)}${d.gan ? ` · ganó ${qPts(d.gan)}` : ` · ${qPts(d.pts)}`}`});
     else if (d.a) out.push({b: `${nom} · aceptado · le faltan ${n1(d.nec)} cjs`, t: `Meta ${fmt(d.meta)} · lleva ${n1(d.vta)} · ${qPts(d.pts)} en juego`});
+    else if (regalada(c, k)) out.push({rg: true, b: `⚠️ ${nom} · YA LLEGÓ A LA META y NO ha aceptado`, t: `Meta ${fmt(d.meta)} cjs · lleva ${n1(d.vta)} · solo falta que acepte en PepsiChat: ${qPts(d.pts)}`});
     else out.push({no: true, b: `${nom} · NO aceptado · ${qPts(d.pts)} esperando`, t: `Meta ${fmt(d.meta)} cjs · lleva ${n1(d.vta)} · que lo acepte en PepsiChat`}); };
   vol('pep', 'Desafío Pepsi'); vol('oro', 'Desafío Marcas Oro');
   const g = z.cyg;
-  if (g && (g.a || todos || FIL === 'cyg')) {
+  if (g && (g.a || todos || FIL === 'cyg' || FIL === 'a_cyg' || regalada(c, 'cyg'))) {
     const sig = g.niv >= 3 ? null : g.niv;  // índice de la siguiente meta
-    if (!g.a) out.push({no: true, b: `Compra y Gana · NO aceptado · hasta ${qPts(g.p[2])}`, t: `Meta 1 Q${fmt(g.m[0])} (${qPts(g.p[0])}) · lleva Q${fmt(g.vn)} · que lo acepte en PepsiChat`});
+    if (!g.a && regalada(c, 'cyg')) out.push({rg: true, b: `⚠️ Compra y Gana · YA LLEGÓ A META 1 y NO ha aceptado`, t: `Lleva Q${fmt(g.vn)} de Q${fmt(g.m[0])} · solo falta que acepte en PepsiChat: ${qPts(g.p[g.vn >= g.m[2] ? 2 : g.vn >= g.m[1] ? 1 : 0])}`});
+    else if (!g.a) out.push({no: true, b: `Compra y Gana · NO aceptado · hasta ${qPts(g.p[2])}`, t: `Meta 1 Q${fmt(g.m[0])} (${qPts(g.p[0])}) · lleva Q${fmt(g.vn)} · que lo acepte en PepsiChat`});
     else if (g.niv >= 1 || g.c) out.push({ok: true, b: `Compra y Gana · ✓ ACTIVADO (Meta ${g.niv || 1})`, t: sig == null ? `Llegó a Meta 3 · ${qPts(g.p[2])}` : `Meta ${sig + 1}: le faltan Q${fmt(Math.max(0, g.m[sig] - g.vn))} · sube a ${qPts(g.p[sig])}`});
     else out.push({b: `Compra y Gana · aceptado · le faltan Q${fmt(g.nec)} para activar (Meta 1)`, t: `Lleva Q${fmt(g.vn)} de Q${fmt(g.m[0])} · Meta 1 = ${qPts(g.p[0])} · Meta 3 = ${qPts(g.p[2])}`});
   } else if (!g) { const d = c.st?.des; if (d && d[0]) out.push(d[1] <= 0 ? {ok: true, b: 'Compra y Gana · ✓ ACTIVADO (llegó a Meta 1)', t: d[2] > 0 ? `Meta 2: le faltan Q${fmt(d[2])}` : 'Meta 2 ✓'} : {b: `Compra y Gana · aceptado · le faltan Q${fmt(d[1])} para activar (Meta 1)`, t: `Meta 2: Q${fmt(d[2])} · Meta 3: Q${fmt(d[3])} en venta neta`}); }
   return out;
 }
-const desTxt = c => desLineas(c, false).map(x => `<div class="des ${x.ok ? 'ok' : x.no ? 'no' : ''}"><b>${esc(x.b)}</b><small>${esc(x.t)}</small></div>`).join('');
+const desTxt = c => desLineas(c, false).map(x => `<div class="des ${x.ok ? 'ok' : x.rg ? 'rg' : x.no ? 'no' : ''}"><b>${esc(x.b)}</b><small>${esc(x.t)}</small></div>`).join('');
 let ORD = 'co';  // Sebas 9 dic: ordenar la lista por Colas (default, HAZ #2) · M. Oro · Coberturas
 function covScore(R, c){  // coberturas pendientes; las que pide su orientación del día pesan x3
   const ori = sinT((R.ori || []).map(o => (o.unidad || '') + ' ' + (o.texto || '')).join(' '));
   return coberturas(c).filter(x => x.ok === false).reduce((s, x) => s + (ori.includes(sinT(x.n)) ? 3 : 1), 0);
 }
 function oppRuta(R, d, ord){
-  const L = (R.sug || []).filter(c => (!d || enSel(c.f)) && pasaFil(c)).map(c => ({c, g: gap(c)}));
+  const L = (R.sug || []).filter(c => (!d || FIL === 'reg' || enSel(c.f)) && pasaFil(c)).map(c => ({c, g: gap(c)}));
   const t = L.reduce((a, x) => (a.cu += x.g.cu, a.ca += x.g.ca, a.mu += x.g.mu, a.ma += x.g.ma, a), {cu: 0, ca: 0, mu: 0, ma: 0});
-  if (FIL.startsWith('a_')) { const k = FIL.slice(2); L.sort((a, b) => (b.c.dz[k].a - a.c.dz[k].a) || faltaDz(a.c, k) - faltaDz(b.c, k)); }
+  if (FIL.startsWith('a_')) { const k = FIL.slice(2); L.sort((a, b) => (regalada(b.c, k) - regalada(a.c, k)) || (b.c.dz[k].a - a.c.dz[k].a) || faltaDz(a.c, k) - faltaDz(b.c, k)); }
+  else if (FIL === 'reg') L.sort((a, b) => (b.g.cu + b.g.mu) - (a.g.cu + a.g.mu));
   else if (ord === 'co') L.sort((a, b) => b.g.cu - a.g.cu || b.g.ca - a.g.ca || b.g.mu - a.g.mu);
   else if (ord === 'mo') L.sort((a, b) => b.g.mu - a.g.mu || b.g.ma - a.g.ma || b.g.cu - a.g.cu);
   else if (ord === 'cob') { L.forEach(x => x.k = covScore(R, x.c)); L.sort((a, b) => b.k - a.k || (b.g.cu + b.g.mu) - (a.g.cu + a.g.mu)); }
@@ -616,7 +624,7 @@ function abrirCliente(cod){
     <h3>VOLUMEN (CAJAS)</h3>${tablaCli(c, g)}
     ${lu && (lu.v1 || lu.v2) ? `<div class="sg"><small>NAVIDAD</small><span class="v">${esc(lu.d1)} +${esc(lu.v1)} · ${esc(lu.d2)} +${esc(lu.v2)} cjs de Colas extra</span></div>` : ''}
     ${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => `<div class="${x.ok == null ? 'nd' : x.ok ? 'si' : 'no'}"><span>${x.ok == null ? '–' : x.ok ? '✓' : '○'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`).join('')}</div>`).join('')}
-    ${(() => { const L2 = desLineas(c, true); return L2.length ? `<h3>DESAFÍOS PEPSICHAT</h3>${L2.map(x => `<div class="des ${x.ok ? 'ok' : x.no ? 'no' : ''}"><b>${esc(x.b)}</b><small>${esc(x.t)}</small></div>`).join('')}<p class="legend">Los desafíos viven solo en PepsiChat: el cliente los acepta desde la app y ahí ve su meta, su acumulado y sus puntos. 100 Pepsi Puntos = Q1 para canjear por producto, Pepsi Bonos (descuento en su factura), combustible, rifas o comida. Úsalo como argumento.</p>` : ''; })()}
+    ${(() => { const L2 = desLineas(c, true); return L2.length ? `<h3>DESAFÍOS PEPSICHAT</h3>${L2.map(x => `<div class="des ${x.ok ? 'ok' : x.rg ? 'rg' : x.no ? 'no' : ''}"><b>${esc(x.b)}</b><small>${esc(x.t)}</small></div>`).join('')}<p class="legend">Los desafíos viven solo en PepsiChat: el cliente los acepta desde la app y ahí ve su meta, su acumulado y sus puntos. 100 Pepsi Puntos = Q1 para canjear por producto, Pepsi Bonos (descuento en su factura), combustible, rifas o comida. Úsalo como argumento.</p>` : ''; })()}
     <p class="legend">✓ verde = ya cubierto este mes (en Gatorade, Lipton, Salutaris e Ice Cool la letra es la inicial del sabor que ya tiene; puede sumar coberturas con otros sabores) · ○ amarillo = pendiente: es oportunidad con este cliente. Volumen: DIC 25 = compra AA · U3M = promedio de los últimos 3 meses · DIC 26 = lo que lleva · Vs U3M / Vs AA = cajas que le faltan para llegar a ese número. Kerns y Ducal: el MP no trae su cobertura por cliente. Compra y Gana: metas en quetzales de venta neta; llegar a Meta 1 activa al cliente. Volumen y coberturas: MP del día. Desafíos: export PBI de desafíos.</p>
    </div>`;
   document.body.appendChild(ov);
@@ -667,6 +675,11 @@ function oportunidad(r, d){
 }
 const AGCOLS = [['Colas', R => R.vol.colas], ['MO', R => R.vol.mo], ['Pepsi 1', 'Cob. Pepsi 1'], ['Lipton', 'Cob. Lipton'], ['Gatorade', 'Cob. Gatorade'], ['Sal.', 'TU5 Salutaris'], ['IC', 'TU5 Ice Cool'], ['ETP', 'ETP auditorías'], ['Únicos', 'ETP únicos'], ['D. Oro', 'Desafío Oro'], ['D. Pepsi', 'Desafío Pepsi'], ['CyG', 'Compra y Gana']]
   .map(([n, f]) => [n, typeof f === 'function' ? f : R => R.ind.find(x => x.et === f)]);
+function agReg(){  // Sebas 9 dic: activaciones regaladas por ruta (ya llegaron a la meta y no han aceptado)
+  const L = D.ranking.map(x => { const cs = (D.rutas[x.ruta].sug || []).filter(regAlguna); return {ev: D.rutas[x.ruta].ev, r: x.ruta, n: cs.length}; }).filter(x => x.n).sort((a, b) => b.n - a.n);
+  const t = L.reduce((s, x) => s + x.n, 0); if (!t) return '';
+  return `<button type="button" class="alerta" data-fil="reg">⚠️ <b>${t} clientes listos, solo falta que acepten</b><small>Ya llegaron a su meta (cajas o Q de Meta 1) y no han aceptado el desafío en PepsiChat: ${L.map(x => `${esc(x.ev)} ${x.n}`).join(' · ')}. Toca para verlos.</small></button>`;
+}
 function vAgOpp(){
   const ds = elDia();
   const ops = D.ranking.map(x => { const R = D.rutas[x.ruta], o = oppRuta(R, dia); return {r: x.ruta, R, ...o, score: o.t.cu + o.t.mu}; }).sort((a, b) => b.score - a.score);
@@ -677,7 +690,7 @@ function vAgOpp(){
   const drill = o => { if (abierto !== o.r) return '';
     return `<div class="drill"><h3>A QUIÉN VISITAR CON ${esc(o.R.ev.toUpperCase())} (top 10 por cajas)</h3>${o.L.slice(0, 10).map(({c, g}) => `<div class="opc" data-fc="${esc(c.c)}" data-fr="${esc(o.r)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)}</small></div>${tablaCli(c, g)}${desTxt(c)}</div>`).join('') || '<div class="mini">Sin clientes ese día</div>'}
      <button class="open" data-r="${esc(o.r)}" data-ficha="1">Ver ficha de ${esc(o.R.ev)}</button></div>`; };
-  return `<h2>AGENCIA <span>${esc(selTxt())}</span></h2>${buscador(D.ranking.map(x => x.ruta), 'Buscar cliente en tus rutas: código o nombre')}${diasBtns(ds)}${filtroBtns()}
+  return `<h2>AGENCIA <span>${esc(selTxt())}</span></h2>${buscador(D.ranking.map(x => x.ruta), 'Buscar cliente en tus rutas: código o nombre')}${agReg()}${diasBtns(ds)}${filtroBtns()}
    <div class="kpi"><div class="n"><b>${fmt(dt.cu)}</b><small>cajas Colas para su U3M (clientes de ese día)</small></div><div><b>${fmt(dt.mu)}</b><small>cajas M. Oro para su U3M (ese día)</small></div>
     <div><b>${fmt(dt.ca)}</b><small>Colas vs dic 2025 (ese día)</small></div><div><b>${fmt(cn)}</b><small>Nec. Colas al día (120%)</small></div><div><b>${cm ? Math.round(cr / cm * 100) : 0}%</b><small>Colas ${fmt(cr)} de ${fmt(cm)}</small></div></div>
    <div class="tot">En todo el mes, la agencia tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar para que cada cliente llegue a su U3M. Vs dic 2025: <b>${fmt(mes.ca)}</b> de Colas y <b>${fmt(mes.ma)}</b> de Marcas Oro.</div>
@@ -739,7 +752,7 @@ document.addEventListener('click', e => {
   const r = e.target.closest('[data-r]'); if (r){ if (vista === 'ag' || vista === 'uso' || r.classList.contains('rk') || r.tagName === 'TR' || r.classList.contains('open')){ vista = 'hoy'; scrollTo(0, 0); } setRuta(r.dataset.r); return; }
   const t = e.target.closest('.tabs button'); if (t){ if (t.dataset.v === 'uso') USO = null; vista = t.dataset.v; store.set('ev_vista', vista); log('tab', tabNom[vista]); render(); scrollTo(0, 0); return; }
   const at = e.target.closest('[data-act]'); if (at){ FIL = 'a_' + at.dataset.act; log('activacion', FIL); if (vista === 'hoy') { vista = 'cli'; dia = null; } render(); scrollTo(0, 0); return; }
-  const fl = e.target.closest('[data-fil]'); if (fl){ FIL = fl.dataset.fil; log('filtro', FIL || 'todos'); render(); return; }
+  const fl = e.target.closest('[data-fil]'); if (fl){ FIL = fl.dataset.fil; if (FIL === 'reg' && vista === 'hoy') { vista = 'cli'; scrollTo(0, 0); } log('filtro', FIL || 'todos'); render(); return; }
   const od = e.target.closest('[data-ord]'); if (od){ ORD = od.dataset.ord; log('ordenar', ORD); render(); return; }
   const mu = e.target.closest('[data-multi]'); if (mu){ MULTI = !MULTI; if (!MULTI) SEL = [dia]; render(); return; }
   const d = e.target.closest('[data-d]'); if (d){ const [y, m, dd] = d.dataset.d.split('-').map(Number), nd = new Date(y, m - 1, dd);
@@ -780,7 +793,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092030';
+const AK = 'mr_auth', BUILD = '202612092031';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
