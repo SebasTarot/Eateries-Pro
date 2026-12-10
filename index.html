@@ -226,6 +226,7 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
 .wbar{height:10px;background:var(--soft);border-radius:5px;position:relative;margin:8px 0}.wbar i{display:block;height:10px;border-radius:5px}.wbar span{position:absolute;left:96%;top:-4px;height:18px;border-left:2px dashed var(--ink)}
 .wmini{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wmini b{font-size:26px}.wmini span{flex:1;font-size:14px}.wmini i{font-style:normal;background:var(--navy);color:#fff;border-radius:9px;padding:5px 9px;font-size:13px;font-weight:700}
 .wopp{display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit}.wopp span{display:block;font-size:12px;letter-spacing:.06em;color:#9FD8EE;font-weight:700}.wopp b{display:block;font-size:22px}.wopp small{display:block;color:#C9D6E3;font-size:12px}
+.oph{font-size:14px;margin:6px 0;color:var(--ink)}.oph b{color:var(--cyan)}
 .wnec{background:var(--navy);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
 .wal{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.wal span,.wcp{font-size:12px;border-radius:9px;padding:2px 8px;color:#fff;margin-right:4px}.wct{display:block;color:var(--mute);margin-top:6px}
 .wch{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.wch .f{font-size:13px;border:1px solid var(--cyan);color:var(--ink);border-radius:14px;padding:6px 12px;background:var(--card);cursor:pointer}.wch .f.on{background:var(--cyan);color:#fff}
@@ -483,8 +484,8 @@ const gap = c => { const co = c.co || [0, c.pu || 0, 0], m = c.m || [0, 0, 0];
   return {cu: Math.max(0, co[1] - co[2]), ca: Math.max(0, co[0] - co[2]), mu: Math.max(0, m[1] - m[2]), ma: Math.max(0, m[0] - m[2])}; };
 const n1 = x => x >= 100 ? fmt(x) : (Math.round(x * 10) / 10).toLocaleString('en-US');
 let FIL = '';  // Sebas 9 dic: filtrar por desafío PepsiChat. Fuente por cliente: export PBI de desafíos (desafios_cliente.py) -> c.dz; respaldo MP (c.st.des, solo 2 y 3★)
-const FILS = [['', 'Todos'], ['cyg', 'Compra y Gana aceptado'], ['pep', 'Desafío Pepsi'], ['oro', 'Desafío Oro']];
-const filtroBtns = () => `<div class="ord"><small>FILTRAR</small>${FILS.map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${FIL === k}">${n}</button>`).join('')}</div><div class="ord"><small>POR ACTIVAR</small><button type="button" data-fil="reg" aria-pressed="${FIL === 'reg'}">⚠️ Listos sin aceptar</button>${ACT.map(([k, n, t, u]) => `<button type="button" data-fil="a_${k}" aria-pressed="${FIL === 'a_' + k}">${n.replace('Desafío ', '')} ≤${u === 'Q' ? 'Q' + t : t + ' cjs'}</button>`).join('')}</div>`;
+const FILS = [['', 'Todos'], ['cyg', '2 y 3 ⭐'], ['pep', 'Pepsi'], ['oro', 'Oro'], ['reg', '⚠️ Listos sin aceptar']];
+const filtroBtns = () => `<div class="ord"><small>DESAFÍOS</small>${FILS.map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${FIL === k || (k && FIL === 'a_' + k)}">${n}</button>`).join('')}</div>`;  // Sebas 10 dic: una sola fila; sin chips ≤5 cjs / ≤Q300 (el orden de menor a mayor faltante ya los pone arriba)
 /* OPORTUNIDAD DE ACTIVACIÓN (Sebas 9 dic): clientes a ≤5 cajas de su meta en Pepsi y Oro, y a ≤Q300 de la Meta 1 en Compra y Gana.
    Cifra principal = aceptados que visita ese día (los que puede activar hoy); al lado el total del mes y los que están cerca pero NO han aceptado. */
 const ACT = [['pep', 'Desafío Pepsi', 5, 'cjs'], ['oro', 'Desafío Oro', 5, 'cjs'], ['cyg', 'Compra y Gana', 300, 'Q']];
@@ -540,6 +541,8 @@ function oppRuta(R, d, ord){
   const L = (R.sug || []).filter(c => (!d || FIL === 'reg' || enSel(c.f)) && pasaFil(c)).map(c => ({c, g: gap(c)}));
   const t = L.reduce((a, x) => (a.cu += x.g.cu, a.ca += x.g.ca, a.mu += x.g.mu, a.ma += x.g.ma, a), {cu: 0, ca: 0, mu: 0, ma: 0});
   if (FIL.startsWith('a_')) { const k = FIL.slice(2); L.sort((a, b) => (regalada(b.c, k) - regalada(a.c, k)) || (b.c.dz[k].a - a.c.dz[k].a) || faltaDz(a.c, k) - faltaDz(b.c, k)); }
+  else if (['cyg', 'pep', 'oro'].includes(FIL)) { const k = FIL, f = c => { const d = c.dz?.[k]; return !d ? 2e9 : d.c ? 1e9 : regalada(c, k) ? -1 : (d.nec ?? 1e8); };
+    L.sort((a, b) => f(a.c) - f(b.c)); }  // Sebas 10 dic: al elegir un desafío, SIEMPRE de menor a mayor faltante (listos sin aceptar primero, cumplidos al final)
   else if (FIL === 'reg') L.sort((a, b) => (b.g.cu + b.g.mu) - (a.g.cu + a.g.mu));
   else if (ord === 'co') L.sort((a, b) => b.g.cu - a.g.cu || b.g.ca - a.g.ca || b.g.mu - a.g.mu);
   else if (ord === 'mo') L.sort((a, b) => b.g.mu - a.g.mu || b.g.ma - a.g.ma || b.g.cu - a.g.cu);
@@ -559,15 +562,17 @@ function vCliOpp(){
   const hechos = L.filter(x => store.get(vkey(ruta, dia, x.c.c))).length;
   const card = ({c, g, k}) => { const ok = !!store.get(vkey(ruta, dia, c.c)), lu = extra[c.c], cov = sugerir(R, c, dia).filter(x => x.k !== 'v');
     return `<div class="opc ${ok ? 'ok' : ''}" data-fc="${esc(c.c)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}${ORD === 'cob' ? ` · <b class="pc">${coberturas(c).filter(x => x.ok === false).length} coberturas pendientes</b>` : ''}</small></div>
-     ${tablaCli(c, g)}${desTxt(c)}
+     ${owner ? tablaCli(c, g) : (() => { const v = visitasRestantes(c.f, dia), ec = g.cu / v, em = g.mu / v; return ec >= 0.5 || em >= 0.5 ? `<div class="oph">Hoy: ${ec >= 0.5 ? `<b>~${n1(Math.round(ec * 2) / 2)} cjs Colas</b>` : ''}${ec >= 0.5 && em >= 0.5 ? ' · ' : ''}${em >= 0.5 ? `<b>~${n1(Math.round(em * 2) / 2)} cjs MO</b>` : ''}</div>` : ''; })()}${desTxt(c)}
      ${cov.length || lu?.hoy ? `<div class="sg"><small>OFRÉCELE</small>${lu?.hoy ? `<span class="v">Navidad +${esc(lu.hoy)} cjs Colas</span>` : ''}${chips(cov, 3)}</div>${cov.length > 3 ? `<details><summary>+${cov.length - 3} más</summary><div class="mas">${cov.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}` : ''}
      <div class="nx"><span class="ver">Ver ficha del cliente ›</span><button class="chk" data-c="${esc(c.c)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
-  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${buscador([ruta], 'Buscar cliente: código SAP o nombre')}${diasBtns(ds)}${R.sug?.some(c => c.dz) ? actCard(R, enSel, SEL.length > 1 ? 'esos días' : lbl(SEL[0]) === lbl(hoyL()) ? 'hoy' : 'el ' + DIAS[SEL[0].getDay()]) : ''}${filtroBtns()}<div class="ord"><small>ORDENAR POR</small>${[['co', 'Colas'], ['mo', 'M. Oro'], ['cob', 'Coberturas']].map(([k, n]) => `<button type="button" data-ord="${k}" aria-pressed="${ORD === k}">${n}</button>`).join('')}</div>
-   <div class="sum"><div class="x"><b>${fmt(t.cu)}</b><small>cajas Colas para su U3M</small></div><div><b>${fmt(t.mu)}</b><small>cajas M. Oro para su U3M</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>
-   <div class="tot">${SEL.length > 1 ? `Entre ${esc(selTxt())} visitas` : `Este ${esc(DIAS[dia.getDay()])} visitas`} <b>${L.length} clientes</b>. Vs su compra de dic 2025 les faltan <b>${fmt(t.ca)} cajas de Colas</b> y <b>${fmt(t.ma)} de Marcas Oro</b>.<br>En todo el mes, tu ruta tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar vs U3M (vs AA: ${fmt(mes.ca)} y ${fmt(mes.ma)}).</div>
+  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${buscador([ruta], 'Buscar cliente: código SAP o nombre')}${diasBtns(ds)}${R.sug?.some(c => c.dz) ? actCard(R, enSel, SEL.length > 1 ? 'esos días' : lbl(SEL[0]) === lbl(hoyL()) ? 'hoy' : 'el ' + DIAS[SEL[0].getDay()]) : ''}${filtroBtns()}<div class="ord"><small>PRIORIZAR</small>${[['co', 'Vol. Colas'], ['mo', 'Vol. MO'], ['cob', 'Coberturas']].map(([k, n]) => `<button type="button" data-ord="${k}" aria-pressed="${ORD === k}">${n}</button>`).join('')}</div>
+   ${owner ? `<div class="sum"><div class="x"><b>${fmt(t.cu)}</b><small>cajas Colas para su U3M</small></div><div><b>${fmt(t.mu)}</b><small>cajas M. Oro para su U3M</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>
+   <div class="tot">${SEL.length > 1 ? `Entre ${esc(selTxt())} visitas` : `Este ${esc(DIAS[dia.getDay()])} visitas`} <b>${L.length} clientes</b>. Vs su compra de dic 2025 les faltan <b>${fmt(t.ca)} cajas de Colas</b> y <b>${fmt(t.ma)} de Marcas Oro</b>.<br>En todo el mes, tu ruta tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar vs U3M (vs AA: ${fmt(mes.ca)} y ${fmt(mes.ma)}).</div>` : (() => { const e = L.reduce((x, {c, g}) => { const v = visitasRestantes(c.f, dia); x.c += g.cu / v; x.m += g.mu / v; return x; }, {c: 0, m: 0});
+     return `<div class="sum"><div class="x"><b>~${fmt(e.c)}</b><small>cajas de Colas por capturar ${SEL.length > 1 ? 'esos días' : lbl(SEL[0]) === lbl(hoyL()) ? 'hoy' : 'el ' + DIAS[SEL[0].getDay()]} (estimado)</small></div><div><b>~${fmt(e.m)}</b><small>cajas de Marcas Oro por capturar (estimado)</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>`; })()}
    ${L.length ? L.slice(0, 30).map(card).join('') : `<div class="empty">${SEL.length > 1 ? 'Esos días' : 'Este día'} no tienes clientes de visita.</div>`}
    ${L.length > 30 ? `<details><summary>Ver los otros ${L.length - 30} clientes</summary>${L.slice(30).map(card).join('')}</details>` : ''}
-   <p class="legend">Ordenar por: Colas o M. Oro = primero los clientes a los que más cajas les faltan de esa categoría para llegar a su U3M; Coberturas = primero los que tienen más coberturas pendientes (las de tus orientaciones del día pesan triple). DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · Vs U3M / Vs AA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
+   ${!owner ? `<p class="legend">~Cajas por capturar = ESTIMADO: lo que a cada cliente le falta este mes para comprar como su promedio de los últimos 3 meses, dividido entre las visitas que le quedan según su frecuencia. Priorizar: Vol. Colas o Vol. MO = primero los de más cajas por capturar; Coberturas = primero los de más coberturas pendientes. Desafíos = de menor a mayor faltante. El detalle (dic 2025, U3M) está en la ficha de cada cliente.</p>` : ''}
+   <p class="legend" ${owner ? '' : 'hidden'}>Ordenar por: Colas o M. Oro = primero los clientes a los que más cajas les faltan de esa categoría para llegar a su U3M; Coberturas = primero los que tienen más coberturas pendientes (las de tus orientaciones del día pesan triple). DIC 25 = lo que compró en diciembre 2025 (AA) · U3M = su promedio mensual de los últimos 3 meses · DIC 26 = lo que lleva este mes · Vs U3M / Vs AA = cajas que le faltan este mes para llegar a ese número (✓ = ya llegó). Navidad = cajas extra sugeridas por su compra de diciembre pasado. Ofrécele = coberturas que no ha comprado este mes. Datos del MP del día.</p>`;
 }
 
 /* ---------- BUSCADOR DE CLIENTES (Sebas 9 dic): por código SAP o por palabra del nombre, sin tildes ni mayúsculas, sugiere mientras escribe ---------- */
@@ -894,7 +899,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092316';
+const AK = 'mr_auth', BUILD = '202612092332';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
