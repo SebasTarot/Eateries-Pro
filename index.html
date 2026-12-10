@@ -75,7 +75,7 @@ h2 span{color:var(--mute);font-size:13px;font-weight:700}
 @media(max-width:480px){.vols{grid-template-columns:minmax(0,1fr)}}
 .vol{background:var(--card);border-radius:16px;padding:12px;border-left:5px solid var(--cyan);box-shadow:0 2px 8px rgba(15,42,71,.08)}
 .vol .t{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:15px;min-height:30px}
-.vol .t img{height:30px}
+.vol .t img{height:30px}.vol .t .mol{display:flex;gap:4px}.vol .t .mol img{height:30px;width:30px}
 .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0;text-align:center}
 .kv div{border-radius:10px;padding:4px 2px}.kv small{display:block;font-size:11px;color:var(--mute);font-weight:700}
 .kv b{font-size:clamp(15px,4.6vw,20px);font-weight:900;white-space:nowrap}
@@ -299,6 +299,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 const ABR = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], LET = ['', 'L','M','R','J','V','S'];
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const LOGO = {pepsi: 'pepsi.png', salutaris: 'salutaris.png'};
+const MO_LOGOS = ['mo_adrenalina.png', 'mo_gatorade.png', 'mo_lipton.png', 'mo_salutaris.png'];  /* Sebas 10 dic: logos redondos de Marcas Oro. Ice Cool: falta logo en assets/logos; agregar mo_icecool.png cuando llegue */
 const VISTAS = ['hoy','num','cli','map','rk','ag','uso'];
 const tabNom = {md: 'Mi Día', hoy: 'Hoy', num: 'Números', pl: 'Mi Plata', cli: 'Clientes', map: 'Mapa', rk: 'Ranking', ag: 'Agencia', uso: 'Uso'};
 let ROL = '', D = null, ruta = null, vista = 'hoy', dia = null, owner = false, AG = null, abierto = null, META = null, quien = null;
@@ -592,7 +593,7 @@ function escala(vals){
 }
 let CAL = x => '#F2F4F7';
 function volCard(t, v, logo){
-  return `<div class="vol"><div class="t">${t}${logo ? `<img src="${LOGO[logo]}" alt="">` : ''}</div>
+  return `<div class="vol"><div class="t">${t}${Array.isArray(logo) ? `<span class="mol">${logo.map(f => `<img src="${f}" alt="">`).join('')}</span>` : logo ? `<img src="${LOGO[logo]}" alt="">` : ''}</div>
    <div class="kv"><div><small>Meta</small><b>${esc(v.meta)}</b></div><div><small>Real</small><b>${esc(v.real)}</b></div>
    <div class="h" style="background:${CAL(v.alc)}"><small>Alc.</small><b>${esc(v.alc)}</b></div>
    <div class="h" style="background:${CAL(v.tend)}"><small>Tend.</small><b>${esc(v.tend)}</b></div></div>
@@ -609,7 +610,7 @@ function vNum(){
       <td><span class="pill" style="background:${CAL(x.alc)}">${esc(x.alc)}</span></td>
       <td><span class="pill" ${ayerSty(x.c_ayer)}>${esc(x.ayer || '—')}</span></td>
       <td class="n">${x.nec ? esc(x.nec) : '✓'}</td><td class="${pc}"><b>${x.pos ? esc(x.pos) + '°' : ''}</b></td></tr>`; }).join('');
-  return `<h2>VOLUMEN DICIEMBRE</h2><div class="vols">${volCard('COLAS', R.vol.colas, 'pepsi')}${volCard('MARCAS ORO', R.vol.mo)}</div>
+  return `<h2>VOLUMEN DICIEMBRE</h2><div class="vols">${volCard('COLAS', R.vol.colas, 'pepsi')}${volCard('MARCAS ORO', R.vol.mo, MO_LOGOS)}</div>
    <h2>INDICADORES RPM</h2><div class="tbl"><table><thead><tr><th>Indicador</th><th>Meta</th><th>Real</th><th>Alc.</th><th>Ayer</th><th>Nec.</th><th>Pos.</th></tr></thead><tbody>${filas}</tbody></table></div>
    <p class="legend">Número chico = peso en el RPM · Pos. = tu lugar entre las 13 rutas · Alc. en color = contra tus propios indicadores (rojo = el que más te falta, verde = el mejor; 0% siempre rojo). Para compararte con otras rutas: Pos. y Ranking · Ayer verde = hiciste tu Nec.; rojo = no; ▼ = bajó (alerta).</p>
    ${R.well ? `<h2>WELLINGTON · LECTURA DE EF</h2>${wellCard(R.well)}` : ''}
@@ -1100,7 +1101,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101612';
+const AK = 'mr_auth', BUILD = '202612101621';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
