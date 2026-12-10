@@ -959,7 +959,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101049';
+const AK = 'mr_auth', BUILD = '202612101108';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
@@ -970,13 +970,15 @@ async function descifrar(url, pin){
   return JSON.parse(new TextDecoder().decode(pt));
 }
 /* ---------- HERRAMIENTAS: acciones comerciales vigentes (cifradas; la llave viene dentro del PIN de cada perfil) ---------- */
-let HK = null, HERR = null, VI = 0, ZOOM = 1;
+let HK = null, HKS = null, HERR = null, VI = 0, ZOOM = 1;
 async function cargarHerr(){
   // Dexter 10 dic: con versión (meta.herr_v) el service worker lo guarda y solo se baja cuando cambia.
   const hv = META && META.herr_v, r = await fetch(hv ? 'data/herr.json?v=' + hv : 'data/herr.json?t=' + Date.now(), hv ? {} : {cache: 'no-store'}); if (!r.ok) throw new Error('red');
-  const o = await r.json(), key = await crypto.subtle.importKey('raw', b64(HK), 'AES-GCM', false, ['decrypt']);
-  const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(o.i)}, key, b64(o.c));
-  HERR = JSON.parse(new TextDecoder().decode(pt)); HERR.acc = [];
+  const des = async (o, k) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(o.i)}, await crypto.subtle.importKey('raw', b64(k), 'AES-GCM', false, ['decrypt']), b64(o.c))));
+  HERR = await des(await r.json(), HK); HERR.acc = [];
+  // Sebas 10 dic: lo que es solo de supervisores va en herr_sv.json con otra llave; solo SV, jefe y Fily la reciben.
+  if (HKS) { try { const sv = META && META.herr_sv_v, r2 = await fetch(sv ? 'data/herr_sv.json?v=' + sv : 'data/herr_sv.json?t=' + Date.now(), sv ? {} : {cache: 'no-store'});
+    if (r2.ok) HERR.secs.push(...(await des(await r2.json(), HKS)).secs); } catch(e) {} }
   HERR.secs.forEach(sc => sc.items.forEach(a => { if (a.b) { a.src = 'data:image/jpeg;base64,' + a.b; a.ix = HERR.acc.length; HERR.acc.push(a); } }));
 }
 function cerrarHerr(){ document.getElementById('ov')?.remove(); document.getElementById('vw')?.remove(); document.documentElement.style.overflow = ''; }
@@ -1041,7 +1043,7 @@ async function entrar(a){
   const j = await descifrar(a.tipo === 'g' ? `data/g_${a.id}.json` : `data/r${a.ruta}.json`, a.pin);
   owner = a.tipo === 'g'; const G = (META?.gestores || []).find(g => g.id === a.id); ROL = G ? `${G.rol} ${G.nombre}`.toUpperCase() : 'SUPERVISIÓN'; document.body.classList.toggle('owner', owner);
   document.body.classList.toggle('trade', !!j.T);
-  HK = j.hk || null; HERR = null;
+  HK = j.hk || null; HKS = j.hks || null; HERR = null;
   UK = j.uk || null; USO = null; document.body.classList.toggle('uso', !!UK);
   SES = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
   QUIEN = a.tipo === 'g' ? 'g:' + a.id : a.ruta;
@@ -1056,7 +1058,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInst = 
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 function login(msg){
-  cerrarHerr(); HK = null; HERR = null; $('#herr').hidden = true;
+  cerrarHerr(); HK = null; HKS = null; HERR = null; $('#herr').hidden = true;
   document.body.classList.add('locked'); document.body.classList.remove('trade'); $('#app').classList.remove('wide');
   owner = false; document.body.classList.remove('owner'); $('#salir').hidden = true;
   $('#evs').innerHTML = ''; $('#hero').innerHTML = '';
