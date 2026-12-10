@@ -831,8 +831,16 @@ function vAgStatus(){
    </tbody></table></div>
    <h2>NECESIDAD AL DÍA POR RUTA</h2>
    <div class="tbl scroll"><table><thead><tr><th>EV</th><th>Colas</th><th>MO</th><th>Pepsi 1</th><th>Lipton</th><th>Gatorade</th><th>Sal.</th><th>IC</th><th>ETP</th><th>Llave</th></tr></thead><tbody>
-   ${D.ranking.map(x => { const R = D.rutas[x.ruta], g = n => R.ind.find(i => i.et === n)?.nec || '✓';
-     return `<tr data-r="${esc(x.ruta)}" data-ficha="1"><td>${esc(R.ev)}</td><td class="n">${esc(R.vol.colas.nec || '✓')}</td><td class="n">${esc(R.vol.mo.nec || '✓')}</td>${['Cob. Pepsi 1','Cob. Lipton','Cob. Gatorade','TU5 Salutaris','TU5 Ice Cool','ETP auditorías'].map(n => `<td>${esc(g(n))}</td>`).join('')}<td>${esc(R.sueldazo.marcas_ab)}</td></tr>`; }).join('')}
+   ${(() => {  // Sebas 10 dic: mapa de calor por columna entre rutas: más necesidad = más rojo, menos = verde (✓ = verde); Llave: más marcas = verde
+     const IN = ['Cob. Pepsi 1','Cob. Lipton','Cob. Gatorade','TU5 Salutaris','TU5 Ice Cool','ETP auditorías'];
+     const F = D.ranking.map(x => { const R = D.rutas[x.ruta], g = n => num(R.ind.find(i => i.et === n)?.nec) || 0;
+       return {x, R, v: [num(R.vol.colas.nec) || 0, num(R.vol.mo.nec) || 0, ...IN.map(g)], ll: num(String(R.sueldazo?.marcas_ab || '0').split('/')[0]) || 0}; });
+     const col = i => { const vs = F.map(f => f.v[i]), lo = Math.min(...vs), hi = Math.max(...vs);
+       return v => { if (!v) return '#C6EFCE'; const t = hi > lo ? (hi - v) / (hi - lo) : 1; return t < .5 ? mezcla('F8C9C4', 'FFEB9C', t * 2) : mezcla('FFEB9C', 'C6EFCE', (t - .5) * 2); }; };
+     const C = F[0].v.map((_, i) => col(i)), lls = F.map(f => f.ll), llo = Math.min(...lls), lhi = Math.max(...lls);
+     const cll = v => { const t = lhi > llo ? (v - llo) / (lhi - llo) : 0; return t < .5 ? mezcla('F8C9C4', 'FFEB9C', t * 2) : mezcla('FFEB9C', 'C6EFCE', (t - .5) * 2); };
+     return F.map(({x, R, v}) => `<tr data-r="${esc(x.ruta)}" data-ficha="1"><td>${esc(R.ev)}</td>${v.map((n, i) => `<td><span class="pill" style="background:${C[i](n)}">${n ? fmt(n) : '✓'}</span></td>`).join('')}<td><span class="pill" style="background:${cll(F.find(f => f.x === x).ll)}">${esc(R.sueldazo.marcas_ab)}</span></td></tr>`).join('');
+   })()}
    </tbody></table></div>`;
 }
 
@@ -900,7 +908,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092347';
+const AK = 'mr_auth', BUILD = '202612092351';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
