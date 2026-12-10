@@ -183,7 +183,8 @@ tr[data-r]{cursor:pointer}
 .sgc details{margin-top:4px}.sgc details summary{font-size:12px;color:var(--cyan);font-weight:900;cursor:pointer}
 .sgc .mas{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.5}
 .opc{background:var(--card);border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 2px 8px rgba(15,42,71,.08)}.opc.ok{opacity:.55}
-.opc .nm{font-weight:900;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}.opc .nm small{color:var(--mute);font-weight:700;white-space:nowrap;font-size:12px}
+.opc .nm{font-weight:900;font-size:15px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;align-items:baseline}.opc .nm>span{min-width:0;overflow-wrap:anywhere}.opc .nm small{color:var(--mute);font-weight:700;font-size:12px;min-width:0}
+.opc{min-width:0;overflow:hidden}html,body{overflow-x:hidden;max-width:100%}
 .opt{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}.opt th{font-size:10px;font-weight:900;color:var(--mute);text-align:right;padding:2px 4px;letter-spacing:.03em}.opt th:first-child,.opt td:first-child{text-align:left}
 .opt td{text-align:right;padding:4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.opt td.g{font-weight:900;color:#C00000;background:light-dark(#FDECEE,#3A1A1F);border-radius:6px}.opt td.z{color:var(--mute)}
 .opc .nx{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--mute)}
@@ -956,7 +957,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092359';
+const AK = 'mr_auth', BUILD = '202612100006';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
