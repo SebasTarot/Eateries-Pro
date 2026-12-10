@@ -385,6 +385,23 @@ function header(){
 /* ---------- VISTA AGENCIA / MI GRUPO en Hoy, Números, Clientes y Mapa (Sebas 10 dic): suma de todas las rutas del perfil.
    Fily/jefe = Agencia (13 rutas); SV = Mi grupo (solo sus rutas); EV no la ve. Se arma en el teléfono con los mismos datos. ---------- */
 const AGR = 'AGR';
+// Orientaciones de Agencia / Mi Mesa con el MISMO formato de las del EV (Sebas 10 dic): número + unidad corta y una frase corta.
+// Jerarquía: Colas · 3 de gestión al 21 dic con mayor brecha · Desafíos plataformas.
+function oriAgencia(RS, C, ind){
+  const hab = (a, b) => { let n = 0; for (const x = new Date(a); x <= b; x.setDate(x.getDate() + 1)) if (x.getDay() !== 0) n++; return n; };
+  const f = new Date(D.fecha + 'T00:00'), ini = new Date(f.getFullYear(), f.getMonth(), 1), ay = new Date(f); ay.setDate(ay.getDate() - 1);
+  const run = lim => Math.min(1, hab(ini, ay) / Math.max(1, hab(ini, lim))), d21 = new Date(2026, 11, 21), d26 = new Date(2026, 11, 26), d30 = new Date(2026, 11, 30);
+  const out = [{val: `${C.nec || 0} CAJAS`, unidad: 'de Colas al día', texto: `Para el 120%: vas ${C.alc} y a hoy deberías ir ${Math.round(120 * run(d30))}%. Llevas ${C.real} de ${C.meta}.`, logo: 'pepsi'}];
+  const G = {'TU5 Salutaris': ['Salutaris', 'salutaris'], 'TU5 Ice Cool': ['Ice Cool'], 'Cob. Gatorade': ['Gatorade'], 'Cob. Pepsi 1': ['Pepsi', 'pepsi'], 'Cob. Lipton': ['Lipton'], 'ETP únicos': ['clientes únicos']};
+  const rez = et => RS.map(R => ({R, a: num(R.ind.find(i => i.et === et)?.alc) ?? 999})).sort((x, y) => x.a - y.a).slice(0, 3).map(x => x.R.ev).join(', ');
+  ind.filter(i => G[i.et] && num(i.alc) < 100).sort((a, b) => num(a.alc) - num(b.alc)).slice(0, 3).forEach(i => {
+    const [m, lg] = G[i.et]; out.push({val: `${i.nec || 0}`, unidad: i.et === 'ETP únicos' ? 'clientes únicos al día' : `coberturas de ${m} al día`,
+      texto: `Vas ${i.alc} y a hoy deberías ir ${Math.round(100 * run(d21))}% para el 100% el lun 21 dic. Más atrás: ${rez(i.et)}.`, logo: lg}); });
+  const ds = ['Desafío Oro', 'Desafío Pepsi', 'Compra y Gana'].map(et => ind.find(i => i.et === et)).filter(Boolean);
+  if (ds.length) out.push({val: `${fmt(ds.reduce((t, i) => t + (num(i.nec) || 0), 0))}`, unidad: 'desafíos al día',
+    texto: `Cumplidos: ${ds.map(i => `${i.et.replace('Desafío ', '').replace('Compra y Gana', '2 y 3 ⭐')} ${i.real}/${i.meta}`).join(' · ')}. Para el 100% el sáb 26 dic: activar a quien ya aceptó.`});
+  return out;
+}
 function armarAgencia(){
   if (!owner || !D || D.trade || D.ranking.length < 2) return;
   const RS = D.ranking.map(x => D.rutas[x.ruta]).filter(Boolean), S = a => a.reduce((t, x) => t + (num(x) || 0), 0);
@@ -404,7 +421,7 @@ function armarAgencia(){
   D.rutas[AGR] = {ruta: AGR, ev: nom, sv: RS.length + ' rutas', pos: '—', n: RS.length, pond: agPond(), agr: true,
     vol: {colas: vol('colas'), mo: vol('mo')}, ind,
     sueldazo: {llave: z0.llave, marcas_ab: `${llaves} de ${RS.length}`, oblig: '—', q: '', marcas, agr: true},
-    ori: (D.ori_general || []).map(o => ({val: o.titulo, unidad: '', texto: o.desc})),
+    ori: oriAgencia(RS, vol('colas'), ind),
     sug: RS.flatMap(R => tag(R.sug, R)), clientes: RS.flatMap(R => tag(R.clientes, R)),
     well: W.length ? {parque: S(W.map(R => R.well.parque)), leidos: S(W.map(R => R.well.leidos)), faltan: S(W.map(R => R.well.faltan)), ayer: null, al, ef: W.flatMap(R => tag(R.well.ef, R))} : null};
 }
@@ -939,7 +956,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092357';
+const AK = 'mr_auth', BUILD = '202612092359';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
