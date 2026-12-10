@@ -557,20 +557,24 @@ function vMiDia(){
    R.etp = {fecha, cli: {codigo: [1/0 ejecutado en el mes, nombre]}} = base coberturable de únicos (archivo diario de Sebas, motor/etp_unicos.py).
    Sin R.etp se usa el parque de EF (Wellington) con "por confirmar". Frecuencia: la corregida del cliente (sug) o la del EF. */
 function efClientes(R){ const m = new Map(); (R.well?.ef || []).forEach(e => { const k = String(e.c); m.set(k, (m.get(k) || 0) + 1); }); return m; }
+/* Sebas 10 dic: la oportunidad de únicos solo cuenta clientes CON EF; los que Wellington tiene FUERA DE RADAR
+   (todos sus EF con >90 días sin lectura o lejos del cliente) salen de la oportunidad y van aparte para el SV. */
+const fueraRadar = efs => efs.length && efs.every(e => (e.a || []).some(x => x === '90' || x === 'lej'));
 function etpHoy(R, visita){
-  const EF = efClientes(R), cli = new Map((R.sug || []).map(c => [String(c.c).replace(/^0+/, ''), c])), hay = !!R.etp;
-  const wf = new Map((R.well?.ef || []).map(e => [String(e.c), e]));
-  const base = hay ? Object.entries(R.etp.cli).map(([k, v]) => ({k, au: v[0], n: v[1]})) : [...EF.keys()].map(k => ({k, au: null, n: wf.get(k)?.n}));
-  const L = base.map(x => { const c = cli.get(x.k), w = wf.get(x.k); return {c: {c: x.k, n: c?.n || x.n, f: c?.f || w?.f, _r: c?._r || w?._r, _ev: c?._ev || w?._ev}, ef: EF.get(x.k) || 0, au: x.au}; })
+  const cli = new Map((R.sug || []).map(c => [String(c.c).replace(/^0+/, ''), c])), hay = !!R.etp, EFL = new Map();
+  (R.well?.ef || []).forEach(e => { const k = String(e.c); if (!EFL.has(k)) EFL.set(k, []); EFL.get(k).push(e); });
+  const base = hay ? Object.entries(R.etp.cli).map(([k, v]) => ({k, au: v[0], n: v[1]})) : [...EFL.keys()].map(k => ({k, au: null, n: EFL.get(k)[0].n}));
+  const conEF = base.filter(x => EFL.has(x.k));
+  const L0 = conEF.map(x => { const c = cli.get(x.k), w = EFL.get(x.k)[0]; return {c: {c: x.k, n: c?.n || x.n, f: c?.f || w.f, _r: c?._r || w._r, _ev: c?._ev || w._ev}, ef: EFL.get(x.k).length, au: x.au, out: fueraRadar(EFL.get(x.k))}; })
     .filter(x => x.c.f && toca(x.c.f, visita));
+  const L = L0.filter(x => !x.out), F = L0.filter(x => x.out && !x.au);
   L.sort((a, b) => (a.au || 0) - (b.au || 0) || b.ef - a.ef || String(a.c.n).localeCompare(String(b.c.n)));
   const u = R.ind.find(x => x.et === 'ETP únicos'), falt = u ? Math.max(0, (num(u.meta) || 0) - (num(u.real) || 0)) : null;
-  const sinF = hay ? base.filter(x => !x.au && !(cli.get(x.k)?.f || wf.get(x.k)?.f)).length : 0;
-  return {L, hay, pend: hay ? L.filter(x => !x.au).length : L.length, falt, u, sinF};
+  return {L, F, hay, pend: hay ? L.filter(x => !x.au).length : L.length, falt, u, sinEF: base.length - conEF.length};
 }
 function etpCard(R, visita, cuando){
   if (!R.etp && !R.well?.ef?.length) return '';
-  const {L, hay, pend, falt, u} = etpHoy(R, visita);
+  const {L, F, hay, pend, falt, u} = etpHoy(R, visita);
   const m = num(u?.meta) || 0, r = num(u?.real) || 0, al = m ? r / m * 100 : 0, w = Math.min(100, al);
   const d0 = hoyL(), ini = new Date(d0.getFullYear(), 11, 1), lim = new Date(d0.getFullYear(), 11, 21);
   const hab = (x, y) => { let n = 0; const z = new Date(x); while (z <= y){ if (z.getDay() !== 0) n++; z.setDate(z.getDate() + 1); } return n; };
@@ -580,17 +584,19 @@ function etpCard(R, visita, cuando){
    <div class="card prog etpv${hay && !pend ? ' ok' : ''}" data-etp role="button">
     <div class="t"><span>Únicos diciembre</span><span>${fmt(r)} de ${fmt(m)} · <b style="color:${col}">${Math.round(al)}%</b></span></div>
     <div class="track" role="img" aria-label="Alcance de clientes únicos ${Math.round(al)}%"><i style="width:${w}%;background:${col}"></i><span class="mk" style="left:${run}%">ritmo ${Math.round(run)}%</span><span class="mk q" style="left:calc(100% - 2px)">100% · 21 dic</span></div>
-    <div class="row"><div class="n"><b>${hay && !pend ? '✓' : pend}</b><small>${hay ? `sin auditar que visitas ${esc(cuando)}` : `con EF que visitas ${esc(cuando)}`}</small></div>
-     <p>${falt ? `Te falta${falt === 1 ? '' : 'n'} <b>${fmt(falt)} único${falt === 1 ? '' : 's'}</b> para el 100%.` : '<b>¡Únicos al 100%!</b>'}${hay ? ` ${L.length - pend} de ${L.length} de hoy ya tienen ETP.` : ''} <span class="ver">Ver lista ›</span></p></div></div>`;
+    <div class="row"><div class="n"><b>${hay && !pend ? '✓' : pend}</b><small>${hay ? `con EF sin auditar que visitas ${esc(cuando)}` : `con EF que visitas ${esc(cuando)}`}</small></div>
+     <p>${falt ? `Te falta${falt === 1 ? '' : 'n'} <b>${fmt(falt)} único${falt === 1 ? '' : 's'}</b> para el 100%.` : '<b>¡Únicos al 100%!</b>'}${hay ? ` ${L.length - pend} de ${L.length} clientes con EF de hoy ya tienen ETP.` : ''}${F.length ? ` <span class="sp">+${F.length} con EF fuera de radar.</span>` : ''} <span class="ver">Ver lista ›</span></p></div></div>`;
 }
 function verEtp(){
-  const R = D.rutas[ruta], d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, {L, hay, sinF} = etpHoy(R, visita);
+  const R = D.rutas[ruta], d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, {L, F, hay, sinEF} = etpHoy(R, visita);
   log('etp_lista', String(L.length)); cerrarHerr(); document.documentElement.style.overflow = 'hidden';
+  const fila = ({c, ef, au}, out) => `<div class="opc" data-fc="${esc(c.c)}"${c._r ? ` data-fr="${esc(c._r)}"` : ''}><div class="nm"><span>${esc(c.n || c.c)}</span><small>${c._ev ? esc(c._ev) + ' · ' : ''}${ef} EF · código ${esc(c.c)}</small></div>
+     <div class="des ${au ? 'ok' : out ? 'rg' : ''}"><b>${out ? 'EF fuera de radar: revisar con tu SV' : au ? '✓ Ya tiene ETP este mes' : 'Sin auditar este mes: hazla hoy'}</b></div></div>`;
   const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
-  ov.innerHTML = `<div class="hbar"><div><small>Base de clientes únicos · ${esc(DIAS[visita.getDay()])}</small><b>ETP únicos · ${L.filter(x => !x.au).length} pendientes de ${L.length}</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
-   <div class="in">${L.map(({c, ef, au}) => `<div class="opc" data-fc="${esc(c.c)}"${c._r ? ` data-fr="${esc(c._r)}"` : ''}><div class="nm"><span>${esc(c.n || c.c)}</span><small>${c._ev ? esc(c._ev) + ' · ' : ''}${ef ? ef + ' EF · ' : ''}código ${esc(c.c)}</small></div>
-     <div class="des ${au ? 'ok' : ''}"><b>${au ? '✓ Ya tiene ETP este mes' : 'Sin auditar este mes: hazla hoy'}</b></div></div>`).join('')}
-   <p class="legend">${hay ? `Base de únicos y ejecutados al ${esc(R.etp.fecha.slice(8))} dic.${sinF ? ` ${sinF} pendiente${sinF === 1 ? '' : 's'} sin frecuencia de visita no sale${sinF === 1 ? '' : 'n'} en ningún día (búscalos en Clientes).` : ''}` : 'Mientras llega la base de únicos, la lista son tus clientes con EF del día.'}</p></div>`;
+  ov.innerHTML = `<div class="hbar"><div><small>Clientes con equipo frío · ${esc(DIAS[visita.getDay()])}</small><b>ETP únicos · ${L.filter(x => !x.au).length} sin auditar de ${L.length}</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+   <div class="in">${L.map(x => fila(x, false)).join('')}
+   ${F.length ? `<h3>EF FUERA DE RADAR · ${F.length}</h3><p class="legend">Wellington no lo ve en su lugar (más de 90 días sin lectura o lejos del cliente). No cuentan en la oportunidad de hoy: resolver con el SV.</p>${F.map(x => fila(x, true)).join('')}` : ''}
+   <p class="legend">${hay ? `Solo clientes de la base de únicos con EF. Base y ejecutados al ${esc(R.etp.fecha.slice(8))} dic.${sinEF ? ` ${sinEF} clientes de la base no tienen EF en Wellington y no salen aquí.` : ''}` : 'Mientras llega la base de únicos, la lista son tus clientes con EF del día.'}</p></div>`;
   document.body.appendChild(ov);
 }
 /* ---------- HOY ---------- */
@@ -1149,7 +1155,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101711';
+const AK = 'mr_auth', BUILD = '202612101717';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
