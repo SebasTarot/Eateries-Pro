@@ -445,11 +445,11 @@ function vPlata(){
     ? `<tr class="sd"><td>${esc(f.nom)}<small>${f.peso}% · ${esc(f.fuente)}</small></td><td class="n">—</td><td class="n">hasta ${q(f.max)}</td></tr>`
     : `<tr><td>${esc(f.nom)}<small>${f.peso}% · tendencia ${Math.round(f.a_tend)}% → cobras ${f.c_tend}%</small>${sg(f)}</td><td class="n ${f.tend >= f.max ? 'ok' : f.tend > 0 ? 'mid' : 'bad'}">${q(f.tend)}</td><td class="n">${q(f.max)}</td></tr>`).join('');
   const inc = P.inc.map(x => `<tr><td>${esc(x.nom)}<small>${esc(x.nota || '')}</small>${wk(x)}${sg(x)}</td><td class="n ${x.tend ? 'ok' : 'bad'}">${x.tend == null ? '—' : q(x.tend)}</td><td class="n">${q(x.max)}</td></tr>`).join('');
-  return `<div class="plb"><small>VAS A GANAR EN DICIEMBRE</small><div class="q">${BILLETES}<b>${q(T.var_tend + T.inc_tend)}</b></div><span>a tu ritmo de hoy · variable + incentivos</span></div>
-   <div class="pl3"><div><small>Ya asegurado</small><b>${q(T.var_hoy + T.inc_hoy)}</b></div><div class="r"><small>Se te escapa</small><b>${q(T.escapa)}</b></div><div class="g"><small>Sin dato aún</small><b>${q(T.var_sin)}</b></div></div>
+  return `<div class="plb"><small>VAS A GANAR EN DICIEMBRE</small><div class="q">${BILLETES}<b>${q((T.base || 0) + T.var_tend + T.inc_tend)}</b></div><span>a tu ritmo de hoy · base ${q(T.base || 0)} + variable ${q(T.var_tend)} + incentivos ${q(T.inc_tend)}</span></div>
+   <div class="pl3"><div><small>Ya asegurado</small><b>${q((T.base || 0) + T.var_hoy + T.inc_hoy)}</b></div><div class="r"><small>Se te escapa</small><b>${q(T.escapa)}</b></div><div class="g"><small>Sin dato aún</small><b>${q(T.var_sin)}</b></div></div>
    <h2>MI VARIABLE <span>100% = Q4,838</span></h2><div class="tbl"><table class="plt2"><thead><tr><th>Indicador</th><th>Tendencia</th><th>Al 100%</th></tr></thead><tbody>${filas}</tbody></table></div>
    <h2>MIS INCENTIVOS</h2><div class="tbl"><table class="plt2"><thead><tr><th>Incentivo</th><th>Tendencia</th><th>Máx.</th></tr></thead><tbody>${inc}</tbody></table></div>
-   <p class="legend">Tendencia = lo que cobras si sigues al ritmo de hoy, con las tablas de cobro oficiales. Ya asegurado = lo que cobrarías si el mes cerrara hoy. Se te escapa = lo que te falta para cobrar el 100% en lo que vas por debajo. ▲ = lo que te falta para la siguiente escala de cobro. ETP: auditorías aprobadas al día por semana; llave = únicos al 100% y no más de 5 fraudes. Estimado con el MP; el pago oficial lo calcula la empresa.</p>`;
+   <p class="legend">Tendencia = lo que cobras si sigues al ritmo de hoy, con las tablas de cobro oficiales. Ya asegurado = tu base más lo que cobrarías si el mes cerrara hoy. Se te escapa = lo que te falta para cobrar el 100% en lo que vas por debajo. ▲ = lo que te falta para la siguiente escala de cobro. ETP: auditorías aprobadas al día por semana; llave = únicos al 100% y no más de 5 fraudes. Estimado con el MP; el pago oficial lo calcula la empresa.</p>`;
 }
 
 /* ---------- HOY ---------- */
@@ -986,7 +986,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101152';
+const AK = 'mr_auth', BUILD = '202612101233';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
