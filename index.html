@@ -225,6 +225,7 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
 .wl .kp{display:flex;justify-content:space-between;align-items:center;gap:8px}.wl .big{font-size:38px;font-weight:800}
 .wbar{height:10px;background:var(--soft);border-radius:5px;position:relative;margin:8px 0}.wbar i{display:block;height:10px;border-radius:5px}.wbar span{position:absolute;left:96%;top:-4px;height:18px;border-left:2px dashed var(--ink)}
 .wmini{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wmini b{font-size:26px}.wmini span{flex:1;font-size:14px}.wmini i{font-style:normal;background:var(--navy);color:#fff;border-radius:9px;padding:5px 9px;font-size:13px;font-weight:700}
+.wopp{display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit}.wopp span{display:block;font-size:12px;letter-spacing:.06em;color:#9FD8EE;font-weight:700}.wopp b{display:block;font-size:22px}.wopp small{display:block;color:#C9D6E3;font-size:12px}
 .wnec{background:var(--navy);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
 .wal{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.wal span,.wcp{font-size:12px;border-radius:9px;padding:2px 8px;color:#fff;margin-right:4px}.wct{display:block;color:var(--mute);margin-top:6px}
 .wch{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.wch .f{font-size:13px;border:1px solid var(--cyan);color:var(--ink);border-radius:14px;padding:6px 12px;background:var(--card);cursor:pointer}.wch .f.on{background:var(--cyan);color:#fff}
@@ -672,15 +673,18 @@ function vCli(){
 /* ---------- MAPA + WELLINGTON (Sebas 10 dic, prototipo Jarvis): EF por leer del día sobre el mapa, Ir = Google Maps o Waze ---------- */
 const WAL = {'90': ['Sin leer +90 días', '#C62828'], 'lej': ['Lejos del cliente', '#7B3FA0'], 'otra': ['Lo lee otra ruta', '#555'], 'uso': ['Poco uso', '#0099CC']};  // etiquetas sencillas (Sebas 10 dic)
 const WDIAS = [['L', 'Lun'], ['M', 'Mar'], ['R', 'Mié'], ['J', 'Jue'], ['V', 'Vie'], ['S', 'Sáb']];
-let WM = 'hoy', WD = (WDIAS[(new Date().getDay() + 6) % 7] || WDIAS[0])[0], WEF = [], LMAP = null;
+let WM = 'opp', WD = (WDIAS[(new Date().getDay() + 6) % 7] || WDIAS[0])[0], WEF = [], LMAP = null;
 const wcol = e => e.ok ? '#2E8B57' : e.a.includes('90') ? '#C62828' : e.a.includes('lej') ? '#7B3FA0' : '#E08E0B';
 function habHasta(y, m, d){ const h = hoyL(), f = new Date(y, m - 1, d); let n = 0; for (const x = new Date(h); x <= f; x.setDate(x.getDate() + 1)) if (x.getDay() !== 0) n++; return Math.max(1, n); }
+// OPORTUNIDAD DE HOY (Sebas 10 dic): EF sin leer este mes, de clientes que tocan hoy por frecuencia y que SÍ se leyeron en los últimos 90 días (están en su lugar y prendidos).
+const wHoy = () => { const d = hoyL(); if (d.getDay() === 0) d.setDate(d.getDate() + 1); return WDIAS[(d.getDay() + 6) % 7]; };
+const wOpp = (W, k) => (W.ef || []).filter(e => !e.ok && (e.f || '').includes(k) && !(e.a || []).includes('90') && (e.d == null || e.d < 90));
 function wellCard(W){
   const p = W.parque ? W.leidos / W.parque * 100 : 0, c = p >= 96 ? '#2E8B57' : p >= 80 ? '#E08E0B' : '#C62828';
   return `<div class="card wl"><div class="kp"><span class="big" style="color:${c}">${p.toFixed(0)}%</span><span style="text-align:right">Meta 96%<br><b>${fmt(W.leidos)} de ${fmt(W.parque)} EF leídos</b></span></div>
    <div class="wbar"><i style="width:${Math.min(100, p)}%;background:${c}"></i><span></span></div>
    <div class="kp"><span>Faltan para 96%: <b>${fmt(W.faltan)} EF</b></span><span>Ayer: <b>${W.ayer == null ? 's/d' : esc(W.ayer)}</b></span></div>
-   ${W.faltan ? `<div class="wnec">Nec. <b>${Math.ceil(W.faltan / habHasta(2026, 12, 21))} EF por día</b> para estar al 96% el lun 21 dic</div>` : '<div class="wnec">¡Meta 96% cumplida!</div>'}
+   ${(() => { const [k, n] = wHoy(), o = wOpp(W, k).length; return `<button class="wnec wopp" data-wopp="1"><span>OPORTUNIDAD ${k === WDIAS[(hoyL().getDay() + 6) % 7]?.[0] ? 'DE HOY' : 'DEL ' + n.toUpperCase()}</span><b>${o} EF por leer</b><small>clientes que tocan ${k === WDIAS[(hoyL().getDay() + 6) % 7]?.[0] ? 'hoy' : 'el ' + n.toLowerCase()}, sin leer este mes pero leídos en los últimos 90 días · Ver en el mapa ➜</small></button>`; })()}
    <div class="wal">${Object.entries(W.al || {}).filter(([k, v]) => v && WAL[k]).map(([k, v]) => `<span style="background:${WAL[k][1]}">${WAL[k][0]}: ${v}</span>`).join('')}</div>
    <small class="wct">Corte Wellington ${esc((D.well_corte || '').split('-').reverse().slice(0, 2).join('/'))}</small></div>`;
 }
@@ -688,19 +692,19 @@ function vMapa(){
   const R = D.rutas[ruta], W = R.well;
   if (!W) return `<div class="card"><b>Sin datos de Wellington para esta ruta.</b></div>`;
   const ef = W.ef.filter(e => e.la);
-  WEF = WM === 'todos' ? ef : WM === 'alertas' ? ef.filter(e => e.a.length) : ef.filter(e => !e.ok && (e.f || '').includes(WD)).sort((a, b) => b.d - a.d);
-  const tit = WM === 'hoy' ? 'Leer hoy · ' + WDIAS.find(d => d[0] === WD)[1].toLowerCase() : WM === 'alertas' ? 'EF con alerta' : 'Todos tus EF';
+  WEF = WM === 'opp' ? wOpp({ef}, WD).sort((a, b) => b.d - a.d) : WM === 'todos' ? ef : WM === 'alertas' ? ef.filter(e => e.a.length) : ef.filter(e => !e.ok && (e.f || '').includes(WD)).sort((a, b) => b.d - a.d);
+  const tit = WM === 'opp' ? 'Oportunidad · ' + WDIAS.find(d => d[0] === WD)[1].toLowerCase() : WM === 'hoy' ? 'Leer hoy · ' + WDIAS.find(d => d[0] === WD)[1].toLowerCase() : WM === 'alertas' ? 'EF con alerta' : 'Todos tus EF';
   const p = W.parque ? W.leidos / W.parque * 100 : 0, c = p >= 96 ? '#2E8B57' : p >= 80 ? '#E08E0B' : '#C62828';
-  return `<div class="card wmini"><b style="color:${c}">${p.toFixed(0)}%</b><span>${fmt(W.leidos)} de ${fmt(W.parque)} EF leídos · meta 96%</span>${W.faltan ? `<i>Nec. ${Math.ceil(W.faltan / habHasta(2026, 12, 21))} EF/día al 21 dic</i>` : '<i>Meta ✓</i>'}</div>
-   <div class="wch">${WDIAS.map(([k, n]) => `<button class="f${k === WD && WM === 'hoy' ? ' on' : ''}" data-wd="${k}">${n}</button>`).join('')}</div>
-   <div class="wch">${[['hoy', 'Leer hoy'], ['todos', 'Todos los EF'], ['alertas', 'Alertas']].map(([k, n]) => `<button class="f${k === WM ? ' on' : ''}" data-wm="${k}">${n}</button>`).join('')}</div>
+  return `<div class="card wmini"><b style="color:${c}">${p.toFixed(0)}%</b><span>${fmt(W.leidos)} de ${fmt(W.parque)} EF leídos · meta 96%</span><i>Faltan ${fmt(W.faltan)} EF</i></div>
+   <div class="wch">${WDIAS.map(([k, n]) => `<button class="f${k === WD && (WM === 'hoy' || WM === 'opp') ? ' on' : ''}" data-wd="${k}">${n}</button>`).join('')}</div>
+   <div class="wch">${[['opp', 'Oportunidad'], ['hoy', 'Leer hoy'], ['todos', 'Todos los EF'], ['alertas', 'Alertas']].map(([k, n]) => `<button class="f${k === WM ? ' on' : ''}" data-wm="${k}">${n}</button>`).join('')}</div>
    <div id="lmap"></div>
    <div class="wley"><span><i style="background:#2E8B57"></i>Ya leído</span><span><i style="background:#E08E0B"></i>Leer</span><span><i style="background:#C62828"></i>Sin leer +90 días</span><span><i style="background:#7B3FA0"></i>Lejos del cliente</span></div>
    <h2>${esc(tit)} · ${WEF.length}</h2>
    <div class="card wlist">${WEF.length ? WEF.map((e, i) => `<div class="wit"><div><b>${esc(e.n)}</b><small>${esc(e.m)} · serie ${esc(e.s)} · ${esc(e.f || 'sin frec.')}</small>
      <div>${e.ok ? '<span class="wcp" style="background:#2E8B57">Ya leído</span>' : `<span class="wcp" style="background:#8A94A3">Sin leer hace ${esc(e.d)} días</span>`}${e.a.map(k => WAL[k] ? `<span class="wcp" style="background:${WAL[k][1]}">${WAL[k][0]}</span>` : '').join('')}</div></div>
      <button class="wgo" data-ir="${i}">Ir ➜</button></div>`).join('') : '<p>Nada pendiente con este filtro.</p>'}</div>
-   <p class="legend">El detalle de Wellington está en Números. Punto = última coordenada de LECTURA del equipo frío. Ir abre Google Maps o Waze. Meta Wellington 96% del parque leído al 21 dic.</p>`;
+   <p class="legend">Oportunidad = EF sin leer este mes, de clientes que tocan ese día, leídos en los últimos 90 días (están en su lugar y prendidos). Leer hoy = todos los pendientes del día. El detalle de Wellington está en Números. Punto = última coordenada de LECTURA del equipo frío. Ir abre Google Maps o Waze. Meta Wellington 96% del parque leído al 21 dic.</p>`;
 }
 function cargarLeaflet(){
   if (window.L) return Promise.resolve();
@@ -842,6 +846,7 @@ document.addEventListener('click', e => {
   const k = e.target.closest('.chk'); if (k){ const key = vkey(ruta, dia, k.dataset.c); if (store.get(key)) store.del(key); else { store.set(key, '1'); log('visitado', k.dataset.c); } render(); return; }
   const g = e.target.closest('[data-go]'); if (g){ abierto = abierto === g.dataset.go ? null : g.dataset.go; render(); return; }
   const wi = e.target.closest('[data-ir]'); if (wi){ irEF(+wi.dataset.ir); return; }
+  const wo = e.target.closest('[data-wopp]'); if (wo){ WM = 'opp'; WD = wHoy()[0]; vista = 'map'; log('mapa', 'oportunidad'); render(); scrollTo(0, 0); return; }
   const wm = e.target.closest('[data-wm]'); if (wm){ WM = wm.dataset.wm; log('mapa', WM); render(); return; }
   const wd = e.target.closest('[data-wd]'); if (wd){ WD = wd.dataset.wd; log('mapa día', WD); render(); return; }
   const r = e.target.closest('[data-r]'); if (r){ if (vista === 'ag' || vista === 'uso' || r.classList.contains('rk') || r.tagName === 'TR' || r.classList.contains('open')){ vista = 'hoy'; scrollTo(0, 0); } setRuta(r.dataset.r); return; }
@@ -889,7 +894,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092312';
+const AK = 'mr_auth', BUILD = '202612092316';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
