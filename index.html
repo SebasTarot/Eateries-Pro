@@ -695,6 +695,7 @@ function abrirCliente(cod){
     <h3>VOLUMEN (CAJAS)</h3>${tablaCli(c, g)}
     ${lu && (lu.v1 || lu.v2) ? `<div class="sg"><small>NAVIDAD</small><span class="v">${esc(lu.d1)} +${esc(lu.v1)} · ${esc(lu.d2)} +${esc(lu.v2)} cjs de Colas extra</span></div>` : ''}
     ${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => `<div class="${x.ok == null ? 'nd' : x.ok ? 'si' : 'no'}"><span>${x.ok == null ? '–' : x.ok ? '✓' : '○'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`).join('')}</div>`).join('')}
+    ${c.mau == null ? '' : `<h3>MAU CON APP</h3><div class="des ${c.mau ? 'ok' : 'no'}"><b>${c.mau ? '✓ Ya es MAU con App este mes' : 'Pendiente: todavía no es MAU con App este mes'}</b><small>${c.mau ? 'Ya cuenta para tu meta de MAU con App.' : 'Que use PepsiChat este mes para que cuente en tu meta de MAU con App (Q300 al 100%).'}</small></div>`}
     ${(() => { const L2 = desLineas(c, true); return L2.length ? `<h3>DESAFÍOS PEPSICHAT</h3>${L2.map(x => `<div class="des ${x.ok ? 'ok' : x.rg ? 'rg' : x.no ? 'no' : ''}"><b>${esc(x.b)}</b><small>${esc(x.t)}</small></div>`).join('')}<p class="legend">Los desafíos viven solo en PepsiChat: el cliente los acepta desde la app y ahí ve su meta, su acumulado y sus puntos. 100 Pepsi Puntos = Q1 para canjear por producto, Pepsi Bonos (descuento en su factura), combustible, rifas o comida. Úsalo como argumento.</p>` : ''; })()}
     <p class="legend">✓ verde = ya cubierto este mes (en Gatorade, Lipton, Salutaris e Ice Cool la letra es la inicial del sabor que ya tiene; puede sumar coberturas con otros sabores) · ○ amarillo = pendiente: es oportunidad con este cliente. Volumen: DIC 25 = compra AA · U3M = promedio de los últimos 3 meses · DIC 26 = lo que lleva · Vs U3M / Vs AA = cajas que le faltan para llegar a ese número. Kerns y Ducal: el MP no trae su cobertura por cliente. Compra y Gana: metas en quetzales de venta neta; llegar a Meta 1 activa al cliente. Volumen y coberturas: MP del día. Desafíos: export PBI de desafíos.</p>
    </div>`;
@@ -959,7 +960,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101108';
+const AK = 'mr_auth', BUILD = '202612101133';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
