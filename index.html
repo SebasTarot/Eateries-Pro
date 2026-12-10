@@ -226,6 +226,7 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
 .wbar{height:10px;background:var(--soft);border-radius:5px;position:relative;margin:8px 0}.wbar i{display:block;height:10px;border-radius:5px}.wbar span{position:absolute;left:96%;top:-4px;height:18px;border-left:2px dashed var(--ink)}
 .wmini{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wmini b{font-size:26px}.wmini span{flex:1;font-size:14px}.wmini i{font-style:normal;background:var(--navy);color:#fff;border-radius:9px;padding:5px 9px;font-size:13px;font-weight:700}
 .wopp{display:block;width:100%;text-align:left;border:0;cursor:pointer;font:inherit}.wopp span{display:block;font-size:12px;letter-spacing:.06em;color:#9FD8EE;font-weight:700}.wopp b{display:block;font-size:22px}.wopp small{display:block;color:#C9D6E3;font-size:12px}
+.evt{color:var(--cyan)}
 .oph{font-size:14px;margin:6px 0;color:var(--ink)}.oph b{color:var(--cyan)}
 .wnec{background:var(--navy);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
 .wal{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.wal span,.wcp{font-size:12px;border-radius:9px;padding:2px 8px;color:#fff;margin-right:4px}.wct{display:block;color:var(--mute);margin-top:6px}
@@ -367,16 +368,45 @@ function vUso(){
 const agPond = () => { const v = D.ranking.map(x => num(x.pond)).filter(x => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) + '%' : '—'; };
 function header(){
   const R = D.rutas[ruta];
-  $('#evs').innerHTML = D.ranking.filter(x => D.rutas[x.ruta]).map(x => `<button aria-pressed="${x.ruta===ruta && vista !== 'ag' && vista !== 'uso'}" data-r="${esc(x.ruta)}" data-ficha="1">${esc(x.ev)}<small>${esc(x.ruta)}</small></button>`).join('');
+  $('#evs').innerHTML = (D.rutas[AGR] ? `<button aria-pressed="${ruta === AGR && vista !== 'ag' && vista !== 'uso'}" data-r="${AGR}" data-ficha="1">${esc(D.rutas[AGR].ev)}<small>${D.rutas[AGR].n} rutas</small></button>` : '') + D.ranking.filter(x => D.rutas[x.ruta]).map(x => `<button aria-pressed="${x.ruta===ruta && vista !== 'ag' && vista !== 'uso'}" data-r="${esc(x.ruta)}" data-ficha="1">${esc(x.ev)}<small>${esc(x.ruta)}</small></button>`).join('');
   if (vista === 'ag' || vista === 'uso'){
     $('#hero').innerHTML = `<div><div class="who">METRO C&amp;B · ${esc(ROL)}</div><h1>AGENCIA</h1><div class="sub">${D.ranking.length} rutas preventa · faltan ${esc(D.faltan)} días hábiles</div></div>
       <div class="rank"><div class="p">${esc(agPond())}</div><div class="l">ALC. PROMEDIO</div><div class="a">ponderado RPM</div></div>`;
   } else {
+    if (R.agr) $('#hero').innerHTML = `<div><div class="who">METRO C&amp;B · ${esc(ROL)}</div><h1>${esc(R.ev.toUpperCase())}</h1><div class="sub">Suma de ${R.n} rutas · faltan ${esc(D.faltan)} días hábiles</div></div>
+      <div class="rank"><div class="p">${esc(R.pond)}</div><div class="l">ALC. PROMEDIO</div><div class="a">ponderado RPM</div></div>`; else
     $('#hero').innerHTML = `<div><div class="who">RUTA ${esc(R.ruta)} · SV ${esc(R.sv.toUpperCase())}</div><h1>${esc(R.ev.toUpperCase())}</h1>
       <div class="sub">Faltan ${esc(D.faltan)} días hábiles de venta</div></div>
       <div class="rank"><div class="p">#${esc(R.pos)} <small>de ${esc(R.n)}</small></div><div class="l">EN EL RANKING</div><div class="a">Alc. ponderado ${esc(R.pond)}</div></div>`;
     const b = $('#evs').querySelector('[aria-pressed=true]'); if (b) { const E = $('#evs'); E.scrollLeft = b.offsetLeft - (E.clientWidth - b.offsetWidth) / 2; }  // Sebas 10 dic: scrollIntoView movía TODA la página hacia arriba al tocar un filtro; solo se centra el carrusel de rutas
   }
+}
+
+/* ---------- VISTA AGENCIA / MI GRUPO en Hoy, Números, Clientes y Mapa (Sebas 10 dic): suma de todas las rutas del perfil.
+   Fily/jefe = Agencia (13 rutas); SV = Mi grupo (solo sus rutas); EV no la ve. Se arma en el teléfono con los mismos datos. ---------- */
+const AGR = 'AGR';
+function armarAgencia(){
+  if (!owner || !D || D.trade || D.ranking.length < 2) return;
+  const RS = D.ranking.map(x => D.rutas[x.ruta]).filter(Boolean), S = a => a.reduce((t, x) => t + (num(x) || 0), 0);
+  const pct = (r, m) => m ? Math.round(r / m * 100) + '%' : '—', cay = (ay, nc) => ay >= nc ? ['C6EFCE', '006100'] : ['FFC7CE', '9C0006'];
+  const vol = k => { const V = RS.map(R => R.vol[k]), m = S(V.map(v => v.meta)), r = S(V.map(v => v.real)), ay = S(V.map(v => v.ayer)), nc = S(V.map(v => v.nec));
+    const pr = V.reduce((t, v) => t + (num(v.tend) || 0) / 100 * (num(v.meta) || 0), 0);
+    return {meta: fmt(m), real: fmt(r), alc: pct(r, m), tend: pct(pr, m), falt: fmt(Math.max(0, m - r)), ayer: fmt(ay), nec: nc ? fmt(nc) : '', nota: V[0].nota, c_ayer: cay(ay, nc), pos: ''}; };
+  const ind = RS[0].ind.map(i0 => { const I = RS.map(R => R.ind.find(i => i.et === i0.et)).filter(Boolean), m = S(I.map(i => i.meta)), r = S(I.map(i => i.real)), ay = S(I.map(i => i.ayer)), nc = S(I.map(i => i.nec));
+    return {et: i0.et, peso: i0.peso, bloque: i0.bloque, meta: fmt(m), real: fmt(r), alc: pct(r, m), ayer: fmt(ay), nec: nc ? fmt(nc) : '', c_ayer: cay(ay, nc), pos: '', n: I.length}; });
+  const z0 = RS[0].sueldazo || {marcas: []}, llaves = RS.filter(R => R.sueldazo?.q && R.sueldazo.q !== 'Q0').length;
+  const marcas = z0.marcas.map(m0 => { const M = RS.map(R => (R.sueldazo?.marcas || []).find(m => m.marca === m0.marca)).filter(Boolean), m = S(M.map(x => x.meta)), r = S(M.map(x => x.real)), nc = S(M.map(x => x.nec));
+    return {marca: m0.marca, oblig: m0.oblig, meta: fmt(m), real: fmt(r), alc: pct(r, m), nec: nc ? fmt(nc) : ''}; });
+  const tag = (L, R) => (L || []).map(c => ({...c, _r: R.ruta, _ev: R.ev}));
+  const W = RS.filter(R => R.well), al = {};
+  W.forEach(R => Object.entries(R.well.al || {}).forEach(([k, v]) => al[k] = (al[k] || 0) + v));
+  const nom = D.ranking.length >= 13 ? 'Agencia' : 'Mi grupo';
+  D.rutas[AGR] = {ruta: AGR, ev: nom, sv: RS.length + ' rutas', pos: '—', n: RS.length, pond: agPond(), agr: true,
+    vol: {colas: vol('colas'), mo: vol('mo')}, ind,
+    sueldazo: {llave: z0.llave, marcas_ab: `${llaves} de ${RS.length}`, oblig: '—', q: '', marcas, agr: true},
+    ori: (D.ori_general || []).map(o => ({val: o.titulo, unidad: '', texto: o.desc})),
+    sug: RS.flatMap(R => tag(R.sug, R)), clientes: RS.flatMap(R => tag(R.clientes, R)),
+    well: W.length ? {parque: S(W.map(R => R.well.parque)), leidos: S(W.map(R => R.well.leidos)), faltan: S(W.map(R => R.well.faltan)), ayer: null, al, ef: W.flatMap(R => tag(R.well.ef, R))} : null};
 }
 
 /* ---------- HOY ---------- */
@@ -419,7 +449,7 @@ function volCard(t, v, logo){
    <div class="h" style="background:${CAL(v.tend)}"><small>Tend.</small><b>${esc(v.tend)}</b></div></div>
    <div class="pair"><div class="ay" ${ayerSty(v.c_ayer)}><small>AYER</small><b>${esc(v.ayer || '—')}</b></div>
    <div class="nc"><small>NEC. AL DÍA</small><b>${v.nec ? esc(v.nec) + ' cjs' : 'META ✓'}</b></div></div>
-   <div class="note">${esc(v.nota)} · ${esc(v.pos)}° de 13</div></div>`;
+   <div class="note">${esc(v.nota)}${v.pos ? ` · ${esc(v.pos)}° de 13` : ''}</div></div>`;
 }
 function vNum(){
   const R = D.rutas[ruta], S = R.sueldazo; let prev = 0;
@@ -435,7 +465,7 @@ function vNum(){
    <p class="legend">Número chico = peso en el RPM · Pos. = tu lugar entre las 13 rutas · Alc. en color = contra tus propios indicadores (rojo = el que más te falta, verde = el mejor; 0% siempre rojo). Para compararte con otras rutas: Pos. y Ranking · Ayer verde = hiciste tu Nec.; rojo = no; ▼ = bajó (alerta).</p>
    ${R.well ? `<h2>WELLINGTON · LECTURA DE EF</h2>${wellCard(R.well)}` : ''}
    <h2>SUELDAZO <span>${esc(S.llave)}</span></h2>
-   <div class="llave">Llevas ${esc(S.marcas_ab)} marcas<span>obligatorias ${esc(S.oblig)} · ${esc(S.q || 'Q0')}</span></div>
+   <div class="llave">${S.agr ? `Rutas con llave abierta: ${esc(S.marcas_ab)}<span>suma de todas las rutas</span>` : `Llevas ${esc(S.marcas_ab)} marcas<span>obligatorias ${esc(S.oblig)} · ${esc(S.q || 'Q0')}</span>`}</div>
    <div class="sz">${S.marcas.map(m => `<div style="background:${CSZ(m.alc)}"><div class="m">${esc(m.marca)}${m.oblig ? ' ★' : ''}</div>
      <div class="v">${esc(m.real)}<small>/${esc(m.meta)}</small></div><div class="f">${esc(m.alc)} · ${m.nec ? 'Nec. ' + esc(m.nec) : '✓'}</div></div>`).join('')}</div>
    <p class="legend">★ = obligatoria para abrir la llave. Color = tus marcas entre sí (rojo = la que más te falta). Nec. = al día con los días hábiles que faltan: Colas al 120%, MO al 106%, coberturas al 21 dic, Sueldazo al 23 dic, desafíos al 26 dic.</p>`;
@@ -562,7 +592,7 @@ function vCliOpp(){
   const extra = Object.fromEntries((R.clientes || []).map(c => [String(c.cod), c]));
   const hechos = L.filter(x => store.get(vkey(ruta, dia, x.c.c))).length;
   const card = ({c, g, k}) => { const ok = !!store.get(vkey(ruta, dia, c.c)), lu = extra[c.c], cov = sugerir(R, c, dia).filter(x => x.k !== 'v');
-    return `<div class="opc ${ok ? 'ok' : ''}" data-fc="${esc(c.c)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}${ORD === 'cob' ? ` · <b class="pc">${coberturas(c).filter(x => x.ok === false).length} coberturas pendientes</b>` : ''}</small></div>
+    return `<div class="opc ${ok ? 'ok' : ''}" data-fc="${esc(c.c)}"><div class="nm"><span>${esc(c.n)}</span><small>${c._ev ? `<b class="evt">${esc(c._ev)} ${esc(c._r)}</b> · ` : ''}${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f)}${ORD === 'cob' ? ` · <b class="pc">${coberturas(c).filter(x => x.ok === false).length} coberturas pendientes</b>` : ''}</small></div>
      ${DET ? tablaCli(c, g) : (() => { const v = visitasRestantes(c.f, dia), ec = g.cu / v, em = g.mu / v; return ec >= 0.5 || em >= 0.5 ? `<div class="oph">Hoy: ${ec >= 0.5 ? `<b>~${n1(Math.round(ec * 2) / 2)} cjs Colas</b>` : ''}${ec >= 0.5 && em >= 0.5 ? ' · ' : ''}${em >= 0.5 ? `<b>~${n1(Math.round(em * 2) / 2)} cjs MO</b>` : ''}</div>` : ''; })()}${desTxt(c)}
      ${cov.length || lu?.hoy ? `<div class="sg"><small>OFRÉCELE</small>${lu?.hoy ? `<span class="v">Navidad +${esc(lu.hoy)} cjs Colas</span>` : ''}${chips(cov, 3)}</div>${cov.length > 3 ? `<details><summary>+${cov.length - 3} más</summary><div class="mas">${cov.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}` : ''}
      <div class="nx"><span class="ver">Ver ficha del cliente ›</span><button class="chk" data-c="${esc(c.c)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
@@ -707,7 +737,7 @@ function vMapa(){
    <div id="lmap"></div>
    <div class="wley"><span><i style="background:#2E8B57"></i>Ya leído</span><span><i style="background:#E08E0B"></i>Leer</span><span><i style="background:#C62828"></i>Sin leer +90 días</span><span><i style="background:#7B3FA0"></i>Lejos del cliente</span></div>
    <h2>${esc(tit)} · ${WEF.length}</h2>
-   <div class="card wlist">${WEF.length ? WEF.map((e, i) => `<div class="wit"><div><b>${esc(e.n)}</b><small>${esc(e.m)} · serie ${esc(e.s)} · ${esc(e.f || 'sin frec.')}</small>
+   <div class="card wlist">${WEF.length ? WEF.map((e, i) => `<div class="wit"><div><b>${esc(e.n)}</b><small>${e._ev ? `<b class="evt">${esc(e._ev)}</b> · ` : ''}${esc(e.m)} · serie ${esc(e.s)} · ${esc(e.f || 'sin frec.')}</small>
      <div>${e.ok ? '<span class="wcp" style="background:#2E8B57">Ya leído</span>' : `<span class="wcp" style="background:#8A94A3">Sin leer hace ${esc(e.d)} días</span>`}${e.a.map(k => WAL[k] ? `<span class="wcp" style="background:${WAL[k][1]}">${WAL[k][0]}</span>` : '').join('')}</div></div>
      <button class="wgo" data-ir="${i}">Ir ➜</button></div>`).join('') : '<p>Nada pendiente con este filtro.</p>'}</div>
    <p class="legend">Oportunidad = EF sin leer este mes, de clientes que tocan ese día, leídos en los últimos 90 días (están en su lugar y prendidos). Leer hoy = todos los pendientes del día. El detalle de Wellington está en Números. Punto = última coordenada de LECTURA del equipo frío. Ir abre Google Maps o Waze. Meta Wellington 96% del parque leído al 21 dic.</p>`;
@@ -902,13 +932,14 @@ function vTrade(T){
 
 function cargar(j){
   D = j;
+  armarAgencia();
   const m = /^#r(\d{6})$/.exec(location.hash), s = store.get('ev_ruta');
   ruta = m && D.rutas[m[1]] ? m[1] : s && D.rutas[s] ? s : D.ranking[0].ruta;
   const v = store.get('ev_vista'); if (VISTAS.includes(v)) vista = v;
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612092351';
+const AK = 'mr_auth', BUILD = '202612092353';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
