@@ -34,11 +34,11 @@ header{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset
 button:focus-visible{outline:3px solid #7FD4F2;outline-offset:2px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:4px 0 18px}
 .hero .who{font-size:13px;font-weight:900;color:var(--cyan)}
-.hero h1{margin:2px 0;font-size:clamp(34px,10vw,46px);line-height:1;font-weight:900}
+.hero h1{margin:2px 0;font-size:clamp(28px,8.5vw,38px);line-height:1;font-weight:900}
 .hero .sub{font-size:13px;color:#C8D3E0}
 .rank{background:var(--cyan);border-radius:16px;padding:10px 14px;text-align:center;min-width:120px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.rank .p{font-size:38px;font-weight:900;line-height:1}.rank .p small{font-size:15px}
-.rank{position:relative;overflow:hidden}.rank .tg{font-size:11px;font-weight:900;letter-spacing:.5px;margin-bottom:2px;white-space:nowrap}
+.rank .p{font-size:32px;font-weight:900;line-height:1}.rank .p small{font-size:15px}
+.rank{position:relative;overflow:hidden;width:132px;flex:0 0 132px;padding:8px 10px!important}.rank .tg{font-size:11px;font-weight:900;letter-spacing:.5px;margin-bottom:2px;white-space:nowrap}
 .rank.oro{background:linear-gradient(135deg,#8a5a00,#FFD54A 35%,#FFF3B0 50%,#F5B800 65%,#8a5a00);color:#3a2600;animation:rkGlow 1.8s ease-in-out infinite}
 .rank.oro::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:rkShine 2.6s ease-in-out infinite}
 .rank.oro .a,.rank.oro .l{color:#3a2600}
@@ -416,8 +416,8 @@ function header(){
       <div class="sub">Faltan ${esc(D.faltan)} días hábiles de venta</div></div>
       ${(() => { /* Sebas 10 dic: 1º oro con fuego/brillo animado, 2º plata, 3º bronce, últimos 3 alerta roja */
         const p = +R.pos, n = +R.n, k = p === 1 ? 'oro' : p === 2 ? 'plata' : p === 3 ? 'bronce' : p > n - 3 ? 'peligro' : '';
-        const tag = {oro: '🥇 1º LUGAR', plata: '🥈 2º LUGAR', bronce: '🥉 3º LUGAR', peligro: '⚠️ ZONA ROJA'}[k];
-        return `<div class="rank ${k}">${tag ? `<div class="tg">${tag}</div>` : ''}<div class="p">#${esc(R.pos)} <small>de ${esc(R.n)}</small></div><div class="l">EN EL RANKING</div><div class="a">Alc. ponderado ${esc(R.pond)}</div></div>`; })()}`;
+        const tag = {oro: '🥇 1º LUGAR', plata: '🥈 2º LUGAR', bronce: '🥉 3º LUGAR', peligro: '⚠️ ZONA ROJA'}[k] || 'EN EL RANKING';  /* Sebas 10 dic: mismas dimensiones en todos los puestos */
+        return `<div class="rank ${k}"><div class="tg">${tag}</div><div class="p">#${esc(R.pos)} <small>de ${esc(R.n)}</small></div><div class="a">Alc. ponderado ${esc(R.pond)}</div></div>`; })()}`;
     const b = $('#evs').querySelector('[aria-pressed=true]'); if (b) { const E = $('#evs'); E.scrollLeft = b.offsetLeft - (E.clientWidth - b.offsetWidth) / 2; }  // Sebas 10 dic: scrollIntoView movía TODA la página hacia arriba al tocar un filtro; solo se centra el carrusel de rutas
   }
 }
@@ -1100,7 +1100,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101552';
+const AK = 'mr_auth', BUILD = '202612101554';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
