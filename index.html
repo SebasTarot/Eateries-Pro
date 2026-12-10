@@ -38,6 +38,20 @@ button:focus-visible{outline:3px solid #7FD4F2;outline-offset:2px}
 .hero .sub{font-size:13px;color:#C8D3E0}
 .rank{background:var(--cyan);border-radius:16px;padding:10px 14px;text-align:center;min-width:120px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .rank .p{font-size:38px;font-weight:900;line-height:1}.rank .p small{font-size:15px}
+.rank{position:relative;overflow:hidden}.rank .tg{font-size:11px;font-weight:900;letter-spacing:.5px;margin-bottom:2px;white-space:nowrap}
+.rank.oro{background:linear-gradient(135deg,#8a5a00,#FFD54A 35%,#FFF3B0 50%,#F5B800 65%,#8a5a00);color:#3a2600;animation:rkGlow 1.8s ease-in-out infinite}
+.rank.oro::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:rkShine 2.6s ease-in-out infinite}
+.rank.oro .a,.rank.oro .l{color:#3a2600}.rank.oro .fx{display:inline-block;animation:rkFire .5s ease-in-out infinite alternate}.rank.oro .fx.f2{animation-delay:.25s}
+.rank.plata{background:linear-gradient(135deg,#7d8794,#E8ECF1 45%,#B8C0CA 70%,#7d8794);color:#1d2733}.rank.plata .a,.rank.plata .l{color:#1d2733}
+.rank.bronce{background:linear-gradient(135deg,#6b3a14,#E0A36A 45%,#B8743A 70%,#6b3a14);color:#2d1606}.rank.bronce .a,.rank.bronce .l{color:#2d1606}
+.rank.peligro{background:linear-gradient(135deg,#5c0010,#C00020 55%,#7a0015);color:#fff;animation:rkAlarm 1.2s ease-in-out infinite}.rank.peligro .a{color:#FFD6DC}
+.rank.peligro .tg{animation:rkBlink 1.2s steps(2,start) infinite}
+@keyframes rkGlow{0%,100%{box-shadow:0 0 10px rgba(255,200,40,.5),0 6px 18px rgba(0,0,0,.25)}50%{box-shadow:0 0 26px 6px rgba(255,170,0,.85),0 6px 18px rgba(0,0,0,.25)}}
+@keyframes rkShine{0%{left:-60%}60%,100%{left:130%}}
+@keyframes rkFire{from{transform:translateY(0) scale(1) rotate(-6deg)}to{transform:translateY(-3px) scale(1.25) rotate(6deg)}}
+@keyframes rkAlarm{0%,100%{box-shadow:0 0 6px rgba(255,0,40,.4),0 6px 18px rgba(0,0,0,.25)}50%{box-shadow:0 0 24px 6px rgba(255,0,40,.85),0 6px 18px rgba(0,0,0,.25)}}
+@keyframes rkBlink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.rank.oro,.rank.oro::after,.rank.oro .fx,.rank.peligro,.rank.peligro .tg{animation:none}}
 .rank .l{font-size:11px;font-weight:900}.rank .a{font-size:12px;font-weight:900;color:var(--navy);margin-top:2px}
 .stripe{height:5px;background:var(--cyan)}
 main{padding:14px 12px 0}
@@ -400,7 +414,10 @@ function header(){
       <div class="rank"><div class="p">${esc(R.pond)}</div><div class="l">ALC. PROMEDIO</div><div class="a">ponderado RPM</div></div>`; else
     $('#hero').innerHTML = `<div><div class="who">RUTA ${esc(R.ruta)} · SV ${esc(R.sv.toUpperCase())}</div><h1>${esc(R.ev.toUpperCase())}</h1>
       <div class="sub">Faltan ${esc(D.faltan)} días hábiles de venta</div></div>
-      <div class="rank"><div class="p">#${esc(R.pos)} <small>de ${esc(R.n)}</small></div><div class="l">EN EL RANKING</div><div class="a">Alc. ponderado ${esc(R.pond)}</div></div>`;
+      ${(() => { /* Sebas 10 dic: 1º oro con fuego/brillo animado, 2º plata, 3º bronce, últimos 3 alerta roja */
+        const p = +R.pos, n = +R.n, k = p === 1 ? 'oro' : p === 2 ? 'plata' : p === 3 ? 'bronce' : p > n - 3 ? 'peligro' : '';
+        const tag = {oro: '<span class="fx">🔥</span> LÍDER <span class="fx f2">🔥</span>', plata: '🥈 2º LUGAR', bronce: '🥉 3º LUGAR', peligro: '⚠️ ZONA ROJA'}[k];
+        return `<div class="rank ${k}">${tag ? `<div class="tg">${tag}</div>` : ''}<div class="p">#${esc(R.pos)} <small>de ${esc(R.n)}</small></div><div class="l">EN EL RANKING</div><div class="a">Alc. ponderado ${esc(R.pond)}</div></div>`; })()}`;
     const b = $('#evs').querySelector('[aria-pressed=true]'); if (b) { const E = $('#evs'); E.scrollLeft = b.offsetLeft - (E.clientWidth - b.offsetWidth) / 2; }  // Sebas 10 dic: scrollIntoView movía TODA la página hacia arriba al tocar un filtro; solo se centra el carrusel de rutas
   }
 }
@@ -1083,7 +1100,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612101534';
+const AK = 'mr_auth', BUILD = '202612101543';
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
