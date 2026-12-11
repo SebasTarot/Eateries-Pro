@@ -1176,7 +1176,10 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612110814';
+const AK = 'mr_auth', BUILD = '202612111049';
+// PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
+// aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
+const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function descifrar(url, pin){
   const r = await fetch(url + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('red');
@@ -1285,19 +1288,19 @@ function login(msg){
    <h2>TU PIN</h2><input class="pin" id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" placeholder="••••••" aria-label="Tu PIN de 6 dígitos">
    <button class="entrar" id="go" ${quien ? '' : 'disabled'}>Entrar</button><div class="err" id="err">${esc(msg || '')}</div>
    ${standalone() ? '' : ios ? `<div class="inst">📲<span>Instálala: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</span></div>` : `<div class="inst">📲<span>Instala Eateries Pro en tu celular.</span><button id="instalar" ${promptInst ? '' : 'hidden'}>Instalar</button></div>`}
-   <p class="legend">Tu PIN de 6 dígitos te lo da tu jefe. Se pide cuando abres la app; si solo sales un rato y vuelves, no. Datos de la matinal del ${esc(META?.fecha_txt || '')}.</p><p class="legend" style="text-align:center;opacity:.7">Versión ${BUILD}</p></div>`;
+   <p class="legend">Tu PIN de 6 dígitos te lo da tu jefe. Se pide una sola vez al día en este celular. Datos de la matinal del ${esc(META?.fecha_txt || '')}.</p><p class="legend" style="text-align:center;opacity:.7">Versión ${BUILD}</p></div>`;
 }
 document.addEventListener('click', async e => {
   const q = e.target.closest('[data-q]'); if (q){ quien = q.dataset.q; const v = $('#pin')?.value || ''; login(); $('#pin').value = v; $('#pin').focus(); return; }
   if (e.target.closest('#instalar') && promptInst){ promptInst.prompt(); promptInst = null; e.target.hidden = true; return; }
-  if (e.target.closest('#salir')){ log('salida', 'botón Salir'); enviar(); QUIEN = null; UK = null; document.body.classList.remove('uso'); store.del('mr_quien'); D = null; AG = null; quien = null; history.replaceState(null, '', location.pathname); login(); return; }
+  if (e.target.closest('#salir')){ log('salida', 'botón Salir'); enviar(); store.del(DK); QUIEN = null; UK = null; document.body.classList.remove('uso'); store.del('mr_quien'); D = null; AG = null; quien = null; history.replaceState(null, '', location.pathname); login(); return; }
   if (e.target.closest('#go')){
     const pin = $('#pin').value, a = quien.startsWith('g:') ? {tipo: 'g', id: quien.slice(2), pin} : {tipo: 'ev', ruta: quien, pin};
     if (!/^\d{6}$/.test(pin.trim())) { $('#err').textContent = 'El PIN son 6 números.'; return; }
     const B = JSON.parse(store.get('mr_bloq') || '{"n":0,"t":0}');
     if (Date.now() < B.t) { $('#err').textContent = `Demasiados intentos. Espera ${Math.ceil((B.t - Date.now()) / 60000)} min.`; return; }
     e.target.disabled = true; e.target.textContent = 'Abriendo…';
-    try { await entrar(a); store.set('mr_quien', quien); store.del('mr_bloq'); }
+    try { await entrar(a); store.set('mr_quien', quien); store.del('mr_bloq'); store.set(DK, JSON.stringify({q: quien, p: pin.trim(), d: diaGT()})); }
     catch(err){
       if (String(err.message) === 'red') return login('Sin conexión. Intenta de nuevo.');
       evento(quien, quien.startsWith('g:') ? quien.slice(2) : ((META?.rutas || []).find(x => x.ruta === quien)?.ev || quien), 'pin_fallido', ''); enviar();
@@ -1318,7 +1321,7 @@ document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
   }
   try { META = await (await fetch('data/meta.json?t=' + Date.now(), {cache: 'no-store'})).json(); } catch(e) { META = null; }
-  // Seguridad: el PIN se pide al abrir la app (desde 10 dic ya no al volver de segundo plano). Solo se recuerda quién es, nunca el PIN.
+  // Desde 11 dic (Sebas): el PIN se pide una vez al día por celular; el pase del día (mr_dia) se guarda solo en este celular.
   // Si el celular quedó con una versión vieja guardada, forzar la nueva (una sola vez por versión).
   if (META?.build && META.build !== BUILD && sessionStorage.getItem('mr_rel') !== META.build) {
     sessionStorage.setItem('mr_rel', META.build);
@@ -1344,6 +1347,14 @@ document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.
     // Solo analítica: registrar salida y regreso, sin bloquear.
     document.addEventListener('visibilitychange', () => { if (!D) return; if (document.visibilityState === 'hidden') { log('salida', 'segundo plano'); enviar(); } else log('regreso', ''); });
   }
+  try {
+    const P = JSON.parse(store.get(DK) || 'null');
+    if (P && P.d === diaGT() && P.q && P.p && (P.q.startsWith('g:') || (META?.rutas || []).some(x => x.ruta === P.q))) {
+      quien = P.q; $('#main').innerHTML = `<div class="load">Abriendo…</div>`;
+      try { await entrar(P.q.startsWith('g:') ? {tipo: 'g', id: P.q.slice(2), pin: P.p} : {tipo: 'ev', ruta: P.q, pin: P.p}); return; }
+      catch(err) { if (String(err.message) === 'red') return login('Sin conexión. Intenta de nuevo.'); store.del(DK); }
+    } else if (P) store.del(DK);
+  } catch(e) { store.del(DK); }
   login();
 })();
 }
