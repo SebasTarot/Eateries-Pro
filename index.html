@@ -269,6 +269,7 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
 #wsheet small{display:block;color:var(--mute);margin-bottom:6px}#wsheet a,#wsheet button{display:block;width:100%;text-align:center;margin:8px 0;padding:14px;border-radius:12px;font-weight:700;font-size:16px;text-decoration:none;border:0}
 #wsheet .gm{background:#1a73e8;color:#fff}#wsheet .wz{background:#33CCFF;color:#0F2A47}#wsheet .cx{background:var(--soft);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.fade{animation:none}}
+.aviso-g{position:fixed;left:12px;right:12px;bottom:80px;z-index:99;background:#7a1020;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.35)}.aviso-g b{display:block;margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -307,7 +308,10 @@ const MO_LOGOS = ['mo_adrenalina.png', 'mo_gatorade.png', 'mo_lipton.png', 'mo_s
 const VISTAS = ['hoy','num','cli','map','rk','ag','uso'];
 const tabNom = {md: 'Mi Día', hoy: 'Hoy', num: 'Números', pl: 'Mi Plata', cli: 'Clientes', map: 'Mapa', rk: 'Ranking', ag: 'Agencia', uso: 'Uso'};
 let ROL = '', D = null, ruta = null, vista = 'hoy', dia = null, owner = false, AG = null, abierto = null, META = null, quien = null;
-const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const HMEM = {}, esMarca = k => /^mr_[hv]:/.test(k);
+const store = {get(k){let v = null; try{v = localStorage.getItem(k)}catch(e){} return v != null ? v : (esMarca(k) && HMEM[k] != null && typeof HMEM[k] !== 'object' ? HMEM[k] : v)},
+  set(k,v){ if (esMarca(k)) { HMEM[k] = v; guardarSeguro(k, v); return; } try{localStorage.setItem(k,v)}catch(e){}},
+  del(k){ if (esMarca(k)) delete HMEM[k]; try{localStorage.removeItem(k)}catch(e){}}};
 
 const hoyL = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 function proxDias(){ const out = []; const d = hoyL(); while (out.length < 6){ if (d.getDay() !== 0) out.push(new Date(d)); d.setDate(d.getDate() + 1); } return out; }
@@ -333,8 +337,29 @@ const vkey = (r, d, cod) => `mr_v:${r}:${ymd(d)}:${cod}`;
 /* RESULTADOS DEL DÍA (prototipo Dexter 10 dic): el EV marca en la ficha coberturas hechas y desafíos aceptados; se guarda en el teléfono
    (por ruta y día) y se registra en la analítica. Endgame: XTrack lo llena solo. */
 const hkey = r => `mr_h:${r}:${ymd(hoyL())}`;
-const hGet = r => { try { return JSON.parse(store.get(hkey(r)) || '{}'); } catch(e) { return {}; } };
-const hSet = (r, o) => store.set(hkey(r), JSON.stringify(o));
+/* Dexter 15 dic (caso Joshua 1373939): las marcas se perdían en algunos celulares cuando el navegador no guardaba localStorage
+   (escritura fallida, modo incógnito o abrir la app desde otro navegador). Ahora se guardan en 3 lugares: memoria de la sesión,
+   localStorage (si falla, borra lo de días anteriores y reintenta) e IndexedDB; se lee el más reciente. */
+const HIDB = {};
+const purgaVieja = () => { try { const hoy = ymd(hoyL()); Object.keys(localStorage).forEach(k => { if (/^mr_[hv]:/.test(k) && !k.includes(hoy)) localStorage.removeItem(k); }); } catch(e) {} };
+function guardarSeguro(k, v){
+  try { localStorage.setItem(k, v); if (localStorage.getItem(k) === v) return true; } catch(e) {}
+  purgaVieja(); try { localStorage.removeItem('mr_cola'); localStorage.setItem(k, v); if (localStorage.getItem(k) === v) return true; } catch(e) {}
+  if (!guardarSeguro.av) { guardarSeguro.av = 1; log('error_guardado', k.slice(0, 40)); avisoGuardado(); }
+  return false;
+}
+function avisoGuardado(){ const d = document.createElement('div'); d.className = 'aviso-g'; d.setAttribute('role', 'alert');
+  d.innerHTML = '<b>Tu navegador no está guardando las marcas.</b> Instala la app con el ícono (o ábrela en Chrome normal, no en incógnito). Hoy tus marcas se mantienen mientras no cierres la app.';
+  d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 12000); }
+const idb = () => new Promise((ok, no) => { try { const q = indexedDB.open('eateries', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); } catch(e) { no(e); } });
+async function idbCargar(){ try { const db = await idb(), hoy = ymd(hoyL()); await new Promise(ok => { const t = db.transaction('kv', 'readwrite'), st = t.objectStore('kv'), q = st.openCursor();
+  q.onsuccess = () => { const c = q.result; if (!c) return; if (String(c.key).includes(hoy)) HIDB[c.key] = c.value; else c.delete(); c.continue(); }; t.oncomplete = ok; t.onerror = ok; }); } catch(e) {} }
+function idbPut(k, v){ idb().then(db => db.transaction('kv', 'readwrite').objectStore('kv').put(v, k)).catch(() => {}); }
+const hGet = r => { const k = hkey(r); let o = HMEM[k];
+  if (!o) { let L = null; try { L = JSON.parse(store.get(k) || 'null'); } catch(e) {} const I = HIDB[k];
+    o = L && I ? ((L._t || 0) >= (I._t || 0) ? L : I) : (L || I || {}); HMEM[k] = o; }
+  return JSON.parse(JSON.stringify(o)); };
+const hSet = (r, o) => { const k = hkey(r); o._t = Date.now(); HMEM[k] = o; HIDB[k] = o; const v = JSON.stringify(o); guardarSeguro(k, v); idbPut(k, o); };
 const hTiene = (r, t, cod, n) => ((hGet(r)[t] || {})[cod] || []).includes(n);
 function hToggle(r, t, cod, n){ const o = hGet(r); o[t] = o[t] || {}; const L = o[t][cod] = o[t][cod] || [];
   const i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else { L.push(n); if (!store.get(vkey(r, hoyL(), cod))) { store.set(vkey(r, hoyL(), cod), '1'); log('visitado', cod); } }
@@ -1176,7 +1201,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612150815';
+const AK = 'mr_auth', BUILD = '202612150929';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
@@ -1321,6 +1346,7 @@ document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
   }
   try { META = await (await fetch('data/meta.json?t=' + Date.now(), {cache: 'no-store'})).json(); } catch(e) { META = null; }
+  await idbCargar(); try { navigator.storage?.persist?.(); } catch(e) {}
   // Desde 11 dic (Sebas): el PIN se pide una vez al día por celular; el pase del día (mr_dia) se guarda solo en este celular.
   // Si el celular quedó con una versión vieja guardada, forzar la nueva (una sola vez por versión).
   if (META?.build && META.build !== BUILD && sessionStorage.getItem('mr_rel') !== META.build) {
