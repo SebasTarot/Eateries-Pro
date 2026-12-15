@@ -270,6 +270,7 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
 #wsheet .gm{background:#1a73e8;color:#fff}#wsheet .wz{background:#33CCFF;color:#0F2A47}#wsheet .cx{background:var(--soft);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.fade{animation:none}}
 .aviso-g{position:fixed;left:12px;right:12px;bottom:80px;z-index:99;background:#7a1020;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.35)}.aviso-g b{display:block;margin-bottom:2px}
+.ov{overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -631,7 +632,7 @@ function etpCard(R, visita, cuando){
 }
 function verEtp(){
   const R = D.rutas[ruta], d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, {L, F, hay, sinEF} = etpHoy(R, visita);
-  log('etp_lista', String(L.length)); cerrarHerr(); document.documentElement.style.overflow = 'hidden';
+  log('etp_lista', String(L.length)); cerrarHerr(); document.documentElement.style.overflow = '';
   const fila = ({c, ef, au}, out) => `<div class="opc" data-fc="${esc(c.c)}"${c._r ? ` data-fr="${esc(c._r)}"` : ''}><div class="nm"><span>${esc(c.n || c.c)}</span><small>${c._ev ? esc(c._ev) + ' · ' : ''}${ef} EF · código ${esc(c.c)}</small></div>
      <div class="des ${au ? 'ok' : out ? 'rg' : ''}"><b>${out ? 'EF fuera de radar: revisar con tu SV' : au ? '✓ Ya tiene ETP este mes' : 'Sin auditar este mes: hazla hoy'}</b></div></div>`;
   const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
@@ -910,7 +911,7 @@ function coberturas(c){
 }
 function abrirCliente(cod){
   const R = D.rutas[ruta], c = (R.sug || []).find(x => x.c === cod); if (!c) return;
-  log('cliente', c.n); cerrarHerr(); document.documentElement.style.overflow = 'hidden';
+  log('cliente', c.n); cerrarHerr(); document.documentElement.style.overflow = '';
   const g = gap(c), L = coberturas(c), pend = L.filter(x => x.ok === false), grupos = [...new Set(L.map(x => x.g))];
   const lu = (R.clientes || []).find(x => String(x.cod) === cod), d = c.st?.des;
   const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
@@ -1053,7 +1054,7 @@ function verRegaladas(rutas, dl){  // Sebas 10 dic: solo clientes de los días e
   log('alerta_listos', String(L.length));
   if (!L.length) return;
   if (L.length === 1) { ruta = L[0].r; abrirCliente(L[0].c.c); return; }
-  cerrarHerr(); document.documentElement.style.overflow = 'hidden';
+  cerrarHerr(); document.documentElement.style.overflow = '';
   const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
   ov.innerHTML = `<div class="hbar"><div><small>Ya llegaron a su meta y no han aceptado el desafío</small><b>⚠️ ${L.length} listos, solo falta que acepten</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
    <div class="in">${L.map(({r, c}) => `<div class="opc" data-fc="${esc(c.c)}" data-fr="${esc(r)}"><div class="nm"><span>${esc(c.n)}</span><small>${esc(D.rutas[r].ev)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f || 'sin frecuencia')}</small></div>${desLineas(c, false).filter(x => x.rg).map(x => `<div class="des rg"><b>${esc(x.b)}</b><small>${esc(x.t)}</small></div>`).join('')}<div class="nx"><span>Ver ficha del cliente ›</span></div></div>`).join('')}
@@ -1201,7 +1202,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612150929';
+const AK = 'mr_auth', BUILD = '202612151432';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
@@ -1228,7 +1229,7 @@ async function cargarHerr(){
 }
 function cerrarHerr(){ document.getElementById('ov')?.remove(); document.getElementById('vw')?.remove(); document.documentElement.style.overflow = ''; }
 async function abrirHerr(){
-  cerrarHerr(); log('herramientas', 'abrir'); document.documentElement.style.overflow = 'hidden';
+  cerrarHerr(); log('herramientas', 'abrir'); document.documentElement.style.overflow = '';
   const ov = document.createElement('div'); ov.className = 'ov fade'; ov.id = 'ov';
   ov.innerHTML = `<div class="hbar"><div><small>EATERIES PRO</small><b>Herramientas</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div><div class="in" id="ovin"><div class="load">Abriendo…</div></div>`;
   document.body.appendChild(ov);
@@ -1337,6 +1338,13 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pin') document.getElementById('go')?.click(); });
 document.addEventListener('input', e => { if (e.target.id === 'pin') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6 && quien) document.getElementById('go')?.click(); } });
+/* Dexter 15 dic (captura de Sebas, iPhone): al hacer scroll la barra de abajo quedaba flotando a media pantalla.
+   iOS a veces desalinea el viewport de las barras fijas; aquí la barra se recoloca contra lo que realmente se ve. */
+(() => { const vv = window.visualViewport, nav = document.querySelector('.tabs'); if (!vv || !nav) return;
+  let pend = 0; const fijar = () => { pend = 0; const gap = window.innerHeight - (vv.height + vv.offsetTop);
+    nav.style.transform = Math.abs(gap) > 1 && vv.scale <= 1.01 && !document.activeElement?.matches?.('input,textarea') ? `translateY(${-gap}px)` : ''; };
+  const pedir = () => { if (!pend) pend = requestAnimationFrame(fijar); };
+  vv.addEventListener('resize', pedir); vv.addEventListener('scroll', pedir); addEventListener('focusout', () => setTimeout(fijar, 350)); addEventListener('scroll', pedir, {passive: true}); addEventListener('orientationchange', () => setTimeout(fijar, 300)); fijar(); })();
 (async () => {
   if ('serviceWorker' in navigator) {
     // Siempre buscar versión nueva al abrir; si se activa una nueva, recargar sola (una vez).
