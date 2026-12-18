@@ -271,6 +271,9 @@ body.locked .tabs{display:none}body.locked .hero,body.locked .evs{display:none}b
 @media(prefers-reduced-motion:reduce){.fade{animation:none}}
 .aviso-g{position:fixed;left:12px;right:12px;bottom:80px;z-index:99;background:#7a1020;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.35;box-shadow:0 6px 24px rgba(0,0,0,.35)}.aviso-g b{display:block;margin-bottom:2px}
 .ov{overscroll-behavior:contain}
+.cov div.sab{grid-column:1/-1;display:block;padding:0;background:transparent;border:0}
+.cov div.sbt{display:flex;justify-content:space-between;align-items:baseline;padding:2px 2px 4px;font-size:13px;font-weight:900;color:var(--ink,inherit)}.cov div.sbt small{font-weight:700;color:var(--mute);font-size:11px}
+.cov div.sbr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0}.cov div.sbr button,.cov div.sbr div{padding:8px 8px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -544,7 +547,7 @@ const MD_ET = ['Cob. Pepsi 1', 'Cob. Lipton', 'Cob. Gatorade', 'TU5 Salutaris', 
 const MD_MAP = {'Gatorade': 'Cob. Gatorade', 'Lipton': 'Cob. Lipton', 'Salutaris': 'TU5 Salutaris', 'Ice Cool': 'TU5 Ice Cool', 'Pepsi Labels': 'Cob. Pepsi 1', 'Pepsi 12 oz PET': 'Cob. Pepsi 1'};
 function mdCuenta(R, H, vis){
   const d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, prog = (R.sug || []).filter(c => c.f && toca(c.f, visita)).length;
-  const cnt = {}; Object.values(H.cov || {}).forEach(L => L.forEach(n => { const k = MD_MAP[n] || n; cnt[k] = (cnt[k] || 0) + 1; }));
+  const cnt = {}; Object.values(H.cov || {}).forEach(L => L.forEach(n => { const k = MD_MAP[n.split(' · ')[0]] || n; cnt[k] = (cnt[k] || 0) + 1; }));
   const nec = Object.fromEntries(MD_ET.map(et => [et, num(R.ind.find(x => x.et === et)?.nec) || 0]));
   Object.values(H.act || {}).forEach(L => L.forEach(k => { const et = ACT_IND[k]; if (et) cnt[et] = (cnt[et] || 0) + 1; }));
   cnt['ETP únicos'] = Object.keys(H.etp || {}).length;
@@ -658,7 +661,7 @@ function vHoy(){
      const peor = R.ind.filter(x => CI[x.et] && num(x.alc) != null && num(x.alc) < 100).sort((x, y) => num(x.alc) - num(y.alc))[0];
      let nm = '', nec = 0, cp = 0, ch = 0;
      if (peor){ const [n, re] = CI[peor.et]; nm = n; nec = Math.max(0, Math.round(num(peor.nec) || 0));
-       L.forEach(c => { const pe = coberturas(c).filter(x => x.ok === false && re.test(x.n)); if (pe.length){ cp++; if (esHoy && pe.some(x => hTiene(ruta, 'cov', c.c, x.n))) ch++; } }); }
+       L.forEach(c => { const cb = coberturas(c).filter(x => re.test(x.n)), M = marcasCli(ruta, c.c); if (cb.some(x => x.ok === false)) cp++; if (esHoy) ch += M.filter(m => cb.some(x => deMarca(m, x.n))).length; }); }
      const falta = Math.max(0, nec - ch);
      const disp = v => hayCo ? `<small>~${fmt(Math.round(v))} disponibles ${cuando}</small>` : '';
      return `<div class="tiles"><div class="tile n"><b>${C.nec ? esc(C.nec) : '✓'}</b><small>Colas al día</small>${disp(cu)}</div>
@@ -895,11 +898,17 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-bqf]
 document.addEventListener('keydown', e => { if (e.target.id === 'bq' && e.key === 'Enter') { const f = document.querySelector('#bqr .it'); if (f) { e.preventDefault(); e.target.blur(); f.click(); } } });
 
 /* ---------- FICHA DEL CLIENTE (tocar un cliente): volumen + TODAS las coberturas medidas, cubiertas y pendientes ---------- */
+const SABORES = {'Gatorade': [['Uva', 'U'], ['Fruit Punch', 'F']], 'Lipton': [['Frambuesa', 'F'], ['Limón', 'L'], ['Durazno', 'D']],
+  'Salutaris': [['Toronja', 'T'], ['Limón', 'L'], ['Naranja', 'N']], 'Ice Cool': [['Kiwi Fresa', 'K'], ['Piña Coco', 'P'], ['Mora Uva', 'M']]};
+const marcasCli = (r, cod) => (hGet(r).cov || {})[cod] || [];
+const deMarca = (m, n) => m === n || m.startsWith(n + ' · ');
 function coberturas(c){
   const st = c.st; if (!st) return [];
   // Sebas 9 dic: vacía = pendiente; letra = inicial del SABOR ya coberturado (puede sumar otros sabores; no inventamos cuáles)
+  // Sebas 18 dic: se marcan por SABOR. La letra del MP = inicial del sabor ya coberturado.
   const sku = (nom, val, letras, grupo) => { const l = String(val || '').toUpperCase().replace(/[^A-Z]/g, '');
-    return {g: grupo, n: nom, ok: !!l, det: l ? `tiene sabor ${[...l].join('·')}` : 'pendiente'}; };
+    const sab = (SABORES[nom] || []).map(([n, k]) => ({n, ok: l.includes(k)}));
+    return {g: grupo, n: nom, ok: !!l, det: l ? `tiene sabor ${[...l].join('·')}` : 'pendiente', sab}; };
   const L = [sku('Gatorade', st.gat, 'FU', 'Marcas Oro'), sku('Lipton', st.lip, 'LD', 'Marcas Oro')];
   if (st.adn != null) L.push({g: 'Marcas Oro', n: 'Adrenalina', ok: !!st.adn, det: st.adn ? 'cubierto' : 'pendiente'});
   L.push({g: 'Pepsi', n: 'Pepsi Labels', ok: !!st.pl, det: st.pl ? 'cubierto' : 'pendiente'}, {g: 'Pepsi', n: 'Pepsi 12 oz PET', ok: !!st.p12, det: st.p12 ? 'cubierto' : 'pendiente'});
@@ -920,7 +929,10 @@ function abrirCliente(cod){
     <div class="res"><div class="p"><b>${fmt(g.cu)}</b><small>cajas Colas para su U3M</small></div><div class="p"><b>${fmt(g.mu)}</b><small>cajas M. Oro para su U3M</small></div><div class="${pend.length ? 'p' : ''}"><b>${pend.length}</b><small>coberturas pendientes de ${L.filter(x => x.ok != null).length}</small></div></div>
     <h3>VOLUMEN (CAJAS)</h3>${tablaCli(c, g)}
     ${lu && (lu.v1 || lu.v2) ? `<div class="sg"><small>NAVIDAD</small><span class="v">${esc(lu.d1)} +${esc(lu.v1)} · ${esc(lu.d2)} +${esc(lu.v2)} cjs de Colas extra</span></div>` : ''}
-    ${pend.length ? '<p class="hint">Toca la cobertura amarilla cuando la hagas hoy (se pone verde y se suma a <b>Mi Día</b>). Tócala otra vez para deshacer.</p>' : ''}${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => { const h = x.ok === false && hTiene(ruta, 'cov', c.c, x.n);
+    ${pend.length || L.some(x => x.sab?.some(f => !f.ok)) ? '<p class="hint">Toca la cobertura o el sabor amarillo cuando lo hagas hoy (se pone verde y se suma a <b>Mi Día</b>). Tócalo otra vez para deshacer.</p>' : ''}${grupos.map(gr => `<h3>${esc(gr.toUpperCase())}</h3><div class="cov">${L.filter(x => x.g === gr).map(x => { if (x.sab?.length) { const M = marcasCli(ruta, c.c), nh = x.sab.filter(f => M.includes(x.n + ' · ' + f.n)).length;
+        return `<div class="sab"><div class="sbt"><span>${esc(x.n)}</span><small>${x.sab.filter(f => f.ok).length} de ${x.sab.length} sabores${nh ? ` · ${nh} hoy` : ''}</small></div><div class="sbr">${x.sab.map(f => { const k = x.n + ' · ' + f.n, h = M.includes(k);
+          return f.ok ? `<div class="si"><span>✓ ${esc(f.n)}</span></div>` : `<button type="button" class="${h ? 'si hoy' : 'no'}" data-hc="${esc(k)}" data-hcc="${esc(c.c)}"><span>${h ? '✓' : '○'} ${esc(f.n)}</span></button>`; }).join('')}</div></div>`; }
+      const h = x.ok === false && hTiene(ruta, 'cov', c.c, x.n);
       return x.ok === false ? `<button type="button" class="${h ? 'si hoy' : 'no'}" data-hc="${esc(x.n)}" data-hcc="${esc(c.c)}"><span>${h ? '✓' : '○'} ${esc(x.n)}</span><small>${h ? 'hecha hoy' : 'pendiente'}</small></button>`
         : `<div class="${x.ok == null ? 'nd' : 'si'}"><span>${x.ok == null ? '–' : '✓'} ${esc(x.n)}</span><small>${esc(x.det)}</small></div>`; }).join('')}</div>`).join('')}
     ${(() => { const R0 = D.rutas[ruta], n = efClientes(R0).get(String(c.c).replace(/^0+/, '')) || 0, enB = c.au != null; if (!n && !enB) return '';
@@ -1202,7 +1214,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612180854';
+const AK = 'mr_auth', BUILD = '202612180857';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
