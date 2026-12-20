@@ -321,8 +321,8 @@ const hoyL = () => { const d = new Date(); return new Date(d.getFullYear(), d.ge
 function proxDias(){ const out = []; const d = hoyL(); while (out.length < 6){ if (habil(d)) out.push(new Date(d)); d.setDate(d.getDate() + 1); } return out; }
 const lbl = d => `${ABR[d.getDay()]} ${d.getDate()}`;
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-/* FRECUENCIA CORRIDA (Sebas 20 dic): dom 20 = L(J), lun 21 = M(V), mar 22 = R(S), mié 23 = J, jue 24 = V, vie 25 feriado, sáb 26 = S (supuesto), dom 27 = "frecuencia loca" (todas). Desde el 28 vuelve la normal. */
-const FREC_OVR = {'2026-12-20':'L','2026-12-21':'M','2026-12-22':'R','2026-12-23':'J','2026-12-24':'V','2026-12-26':'S','2026-12-27':'LMRJVS'};
+/* FRECUENCIA CORRIDA (Sebas 20 dic, corregido 10:25): cada día muestra el GRUPO completo (sueltos + dobles): dom 20 y mié 23 = L, J, LJ · lun 21 y jue 24 = M, V, MV · mar 22 = R, S, RS · vie 25 feriado · sáb 26 = R, S, RS (normal) · dom 27 = "frecuencia loca" (todas). Desde el 28 vuelve la normal. */
+const FREC_OVR = {'2026-12-20':'LJ','2026-12-21':'MV','2026-12-22':'RS','2026-12-23':'LJ','2026-12-24':'MV','2026-12-26':'RS','2026-12-27':'LMRJVS'};
 const letras = d => FREC_OVR[ymd(d)] ?? LET[d.getDay()];
 const habil = d => ymd(d) !== '2026-12-25' && (d.getDay() !== 0 || ymd(d) in FREC_OVR);
 const toca = (frec, d) => !!frec && [...letras(d)].some(l => frec.includes(l));
@@ -979,11 +979,11 @@ function vCli(){
 /* ---------- MAPA + WELLINGTON (Sebas 10 dic, prototipo Jarvis): EF por leer del día sobre el mapa, Ir = Google Maps o Waze ---------- */
 const WAL = {'90': ['Sin leer +90 días', '#C62828'], 'lej': ['Lejos del cliente', '#7B3FA0'], 'otra': ['Lo lee otra ruta', '#555'], 'uso': ['Poco uso', '#0099CC']};  // etiquetas sencillas (Sebas 10 dic)
 const WDIAS = [['L', 'Lun'], ['M', 'Mar'], ['R', 'Mié'], ['J', 'Jue'], ['V', 'Vie'], ['S', 'Sáb']];
-let WM = 'opp', WD = (WDIAS.find(x => x[0] === letras(hoyL())) || WDIAS[(new Date().getDay() + 6) % 7] || WDIAS[0])[0], WEF = [], LMAP = null;
+let WM = 'opp', WD = (WDIAS.find(x => x[0] === letras(hoyL())[0]) || WDIAS[(new Date().getDay() + 6) % 7] || WDIAS[0])[0], WEF = [], LMAP = null;
 const wcol = e => e.ok ? '#2E8B57' : e.a.includes('90') ? '#C62828' : e.a.includes('lej') ? '#7B3FA0' : '#E08E0B';
 function habHasta(y, m, d){ const h = hoyL(), f = new Date(y, m - 1, d); let n = 0; for (const x = new Date(h); x <= f; x.setDate(x.getDate() + 1)) if (x.getDay() !== 0) n++; return Math.max(1, n); }
 // OPORTUNIDAD DE HOY (Sebas 10 dic): EF sin leer este mes, de clientes que tocan hoy por frecuencia y que SÍ se leyeron en los últimos 90 días (están en su lugar y prendidos).
-const wHoy = () => { const d = hoyL(), w = WDIAS.find(x => x[0] === letras(d)); if (w) return w; if (d.getDay() === 0) d.setDate(d.getDate() + 1); return WDIAS[(d.getDay() + 6) % 7]; };
+const wHoy = () => { const d = hoyL(), w = WDIAS.find(x => x[0] === letras(d)[0]); if (w) return w; if (d.getDay() === 0) d.setDate(d.getDate() + 1); return WDIAS[(d.getDay() + 6) % 7]; };
 const wOpp = (W, k) => (W.ef || []).filter(e => !e.ok && (e.f || '').includes(k) && !(e.a || []).includes('90') && (e.d == null || e.d < 90));
 function wellCard(W){
   const p = W.parque ? W.leidos / W.parque * 100 : 0, c = p >= 96 ? '#2E8B57' : p >= 80 ? '#E08E0B' : '#C62828';
@@ -1057,7 +1057,7 @@ function vRk(){
 
 /* ---------- AGENCIA (solo dueño) ---------- */
 function oportunidad(r, d){
-  const R = D.rutas[r], {L, tot} = delDia(R, d), l = letras(d);
+  const R = D.rutas[r], {L, tot} = delDia(R, d), l = letras(d)[0];
   const cai = AG?.meta?.caidos?.[r]?.[l] || [0, 0, 0], fr = AG?.meta?.frec?.[r]?.[l] || 0;
   return {r, R, L, extra: tot, cai, fr, score: Math.round(tot + cai[2])};
 }
@@ -1218,7 +1218,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612200822';
+const AK = 'mr_auth', BUILD = '202612201025';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
