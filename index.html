@@ -318,10 +318,14 @@ const store = {get(k){let v = null; try{v = localStorage.getItem(k)}catch(e){} r
   del(k){ if (esMarca(k)) delete HMEM[k]; try{localStorage.removeItem(k)}catch(e){}}};
 
 const hoyL = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-function proxDias(){ const out = []; const d = hoyL(); while (out.length < 6){ if (d.getDay() !== 0) out.push(new Date(d)); d.setDate(d.getDate() + 1); } return out; }
+function proxDias(){ const out = []; const d = hoyL(); while (out.length < 6){ if (habil(d)) out.push(new Date(d)); d.setDate(d.getDate() + 1); } return out; }
 const lbl = d => `${ABR[d.getDay()]} ${d.getDate()}`;
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const toca = (frec, d) => !!frec && frec.includes(LET[d.getDay()]);
+/* FRECUENCIA CORRIDA (Sebas 20 dic): dom 20 = L(J), lun 21 = M(V), mar 22 = R(S), mié 23 = J, jue 24 = V, vie 25 feriado, sáb 26 = S (supuesto), dom 27 = "frecuencia loca" (todas). Desde el 28 vuelve la normal. */
+const FREC_OVR = {'2026-12-20':'L','2026-12-21':'M','2026-12-22':'R','2026-12-23':'J','2026-12-24':'V','2026-12-26':'S','2026-12-27':'LMRJVS'};
+const letras = d => FREC_OVR[ymd(d)] ?? LET[d.getDay()];
+const habil = d => ymd(d) !== '2026-12-25' && (d.getDay() !== 0 || ymd(d) in FREC_OVR);
+const toca = (frec, d) => !!frec && [...letras(d)].some(l => frec.includes(l));
 const ayerSty = c => c ? `style="background:${hex(c[0])};color:${hex(c[1])}"` : '';
 let MULTI = false, SEL = [];  // Sebas 9 dic: elegir varios días a la vez (unión, sin repetir clientes)
 function elDia(){ const ds = proxDias(); if (!dia || !ds.some(d => lbl(d) === lbl(dia))) dia = ds[0];
@@ -546,7 +550,7 @@ function mdFila(et, h, nec, opp){ const p = nec ? Math.min(100, h / nec * 100) :
 const MD_ET = ['Cob. Pepsi 1', 'Cob. Lipton', 'Cob. Gatorade', 'TU5 Salutaris', 'TU5 Ice Cool'];
 const MD_MAP = {'Gatorade': 'Cob. Gatorade', 'Lipton': 'Cob. Lipton', 'Salutaris': 'TU5 Salutaris', 'Ice Cool': 'TU5 Ice Cool', 'Pepsi Labels': 'Cob. Pepsi 1', 'Pepsi 12 oz PET': 'Cob. Pepsi 1'};
 function mdCuenta(R, H, vis){
-  const d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, prog = (R.sug || []).filter(c => c.f && toca(c.f, visita)).length;
+  const d0 = hoyL(), visita = habil(d0) ? d0 : proxDias()[0], prog = (R.sug || []).filter(c => c.f && toca(c.f, visita)).length;
   const cnt = {}; Object.values(H.cov || {}).forEach(L => L.forEach(n => { const k = MD_MAP[n.split(' · ')[0]] || n; cnt[k] = (cnt[k] || 0) + 1; }));
   const nec = Object.fromEntries(MD_ET.map(et => [et, num(R.ind.find(x => x.et === et)?.nec) || 0]));
   Object.values(H.act || {}).forEach(L => L.forEach(k => { const et = ACT_IND[k]; if (et) cnt[et] = (cnt[et] || 0) + 1; }));
@@ -580,7 +584,7 @@ function vMiDiaJefe(){
 }
 function vMiDia(){
   if (owner) return vMiDiaJefe();
-  const R = D.rutas[ruta], d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, H = hGet(ruta);
+  const R = D.rutas[ruta], d0 = hoyL(), visita = habil(d0) ? d0 : proxDias()[0], H = hGet(ruta);
   const prog = (R.sug || []).filter(c => c.f && toca(c.f, visita)), vis = prog.filter(c => store.get(vkey(ruta, visita, c.c))).length;
   const k = mdCuenta(R, H, vis), cov = Object.entries(H.cov || {}), des = Object.entries(H.des || {}), act = Object.entries(H.act || {}), etp = Object.keys(H.etp || {});
   const filas = MD_ET.map(et => mdFila(et, k.cnt[et] || 0, k.nec[et])).join('').replace(/>(Cob\. |TU5 )/g, '>');
@@ -634,7 +638,7 @@ function etpCard(R, visita, cuando){
      <p>${falt ? `Te falta${falt === 1 ? '' : 'n'} <b>${fmt(falt)} único${falt === 1 ? '' : 's'}</b> para el 100%.` : '<b>¡Únicos al 100%!</b>'}${hay ? ` ${L.length - pend} de ${L.length} clientes con EF de hoy ya tienen ETP.` : ''}${F.length ? ` <span class="sp">+${F.length} con EF fuera de radar.</span>` : ''} <span class="ver">Ver lista ›</span></p></div></div>`;
 }
 function verEtp(){
-  const R = D.rutas[ruta], d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0, {L, F, hay, sinEF} = etpHoy(R, visita);
+  const R = D.rutas[ruta], d0 = hoyL(), visita = habil(d0) ? d0 : proxDias()[0], {L, F, hay, sinEF} = etpHoy(R, visita);
   log('etp_lista', String(L.length)); cerrarHerr(); document.documentElement.style.overflow = '';
   const fila = ({c, ef, au}, out) => `<div class="opc" data-fc="${esc(c.c)}"${c._r ? ` data-fr="${esc(c._r)}"` : ''}><div class="nm"><span>${esc(c.n || c.c)}</span><small>${c._ev ? esc(c._ev) + ' · ' : ''}${ef} EF · código ${esc(c.c)}</small></div>
      <div class="des ${au ? 'ok' : out ? 'rg' : ''}"><b>${out ? 'EF fuera de radar: revisar con tu SV' : au ? '✓ Ya tiene ETP este mes' : 'Sin auditar este mes: hazla hoy'}</b></div></div>`;
@@ -647,7 +651,7 @@ function verEtp(){
 }
 /* ---------- HOY ---------- */
 function vHoy(){
-  const R = D.rutas[ruta], C = R.vol.colas, d0 = hoyL(), visita = d0.getDay() === 0 ? proxDias()[0] : d0;
+  const R = D.rutas[ruta], C = R.vol.colas, d0 = hoyL(), visita = habil(d0) ? d0 : proxDias()[0];
   const {L, tot} = delDia(R, visita);
   const meta = num(C.meta) || 0, real = num(C.real) || 0, m120 = meta * 1.2, top = Math.max(m120 * 1.06, real);
   const pr = top ? real / top * 100 : 0, p100 = top ? meta / top * 100 : 0, p120 = top ? m120 / top * 100 : 0;
@@ -671,7 +675,7 @@ function vHoy(){
     <div class="track" role="img" aria-label="Avance de Colas hacia el 120%"><span class="ex" style="left:${pr}%;width:${Math.max(0, p120 - pr)}%"></span><i style="width:${pr}%"></i>
      <span class="mk" style="left:${p100}%">100%</span><span class="mk q" style="left:${p120}%">120% · Q1,000</span></div>
     <p>${falt ? `Te faltan <b>${fmt(falt)} cajas</b> para estar al 120%: <b>${esc(C.nec)} al día</b>. Tendencia ${esc(C.tend)}.` : '<b>¡Ya llegaste al 120%!</b> Cada caja suma al ranking.'}</p></div>
-   ${R.sug?.some(c => c.dz) ? actCard(R, f => !!f && toca(f, visita), 'hoy', LET[visita.getDay()]) : ''}
+   ${R.sug?.some(c => c.dz) ? actCard(R, f => !!f && toca(f, visita), 'hoy', letras(visita)) : ''}
    ${etpCard(R, visita, lbl(visita) === lbl(d0) ? 'hoy' : 'el ' + DIAS[visita.getDay()])}
    <h2>MIS ORIENTACIONES DE HOY</h2>` + R.ori.map((o, i) => `<div class="ori"><div class="i">${i + 1}</div>
     <div class="b"><b>${esc(o.val)}</b><small>${esc(o.unidad)}</small></div>
@@ -721,7 +725,7 @@ function vNum(){
 /* ---------- CLIENTES ---------- */
 /* ---------- PEDIDO SUGERIDO: qué ofrecerle a cada cliente (MP Detalle C&B; sin precios ni promos: eso es X Sales) ---------- */
 const COBIND = {'Gatorade': 'Cob. Gatorade', 'Lipton': 'Cob. Lipton', 'Salutaris': 'TU5 Salutaris', 'Ice Cool': 'TU5 Ice Cool', 'Pepsi Labels': 'Cob. Pepsi 1'};
-function visitasRestantes(frec, d){ let n = 0; const x = new Date(d); while (x.getMonth() === 11 && x.getDate() <= 30){ if (x.getDay() !== 0 && toca(frec, x)) n++; x.setDate(x.getDate() + 1); } return Math.max(1, n); }
+function visitasRestantes(frec, d){ let n = 0; const x = new Date(d); while (x.getMonth() === 11 && x.getDate() <= 30){ if (habil(x) && toca(frec, x)) n++; x.setDate(x.getDate() + 1); } return Math.max(1, n); }
 function sugerir(R, c, d){
   const nec = et => { const i = R.ind.find(x => x.et === et); return i ? (num(i.nec) || 0) : 0; };
   const v = visitasRestantes(c.f, d), out = [];
@@ -844,7 +848,7 @@ function vCliOpp(){
      ${DET ? tablaCli(c, g) : (() => { const v = visitasRestantes(c.f, dia), ec = g.cu / v, em = g.mu / v; return ec >= 0.5 || em >= 0.5 ? `<div class="oph">Hoy: ${ec >= 0.5 ? `<b>~${n1(Math.round(ec * 2) / 2)} cjs Colas</b>` : ''}${ec >= 0.5 && em >= 0.5 ? ' · ' : ''}${em >= 0.5 ? `<b>~${n1(Math.round(em * 2) / 2)} cjs MO</b>` : ''}</div>` : ''; })()}${desTxt(c)}
      ${cov.length || lu?.hoy ? `<div class="sg"><small>OFRÉCELE</small>${lu?.hoy ? `<span class="v">Navidad +${esc(lu.hoy)} cjs Colas</span>` : ''}${chips(cov, 3)}</div>${cov.length > 3 ? `<details><summary>+${cov.length - 3} más</summary><div class="mas">${cov.slice(3).map(x => esc(x.t)).join(' · ')}</div></details>` : ''}` : ''}
      <div class="nx"><span class="ver">Ver ficha del cliente ›</span><button class="chk" data-c="${esc(c.c)}" aria-pressed="${ok}">${ok ? '✓ Visitado' : 'Marcar visitado'}</button></div></div>`; };
-  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${buscador([ruta], 'Buscar cliente: código SAP o nombre')}${diasBtns(ds)}${R.sug?.some(c => c.dz) ? actCard(R, enSel, SEL.length > 1 ? 'esos días' : lbl(SEL[0]) === lbl(hoyL()) ? 'hoy' : 'el ' + DIAS[SEL[0].getDay()], SEL.map(d => LET[d.getDay()]).join('')) : ''}${filtroBtns()}<div class="ord"><small>PRIORIZAR</small>${[['co', 'Vol. Colas'], ['mo', 'Vol. MO'], ['cob', 'Coberturas']].map(([k, n]) => `<button type="button" data-ord="${k}" aria-pressed="${ORD === k}">${n}</button>`).join('')}</div>
+  return `<h2>MIS CLIENTES <span>elige el día</span></h2>${buscador([ruta], 'Buscar cliente: código SAP o nombre')}${diasBtns(ds)}${R.sug?.some(c => c.dz) ? actCard(R, enSel, SEL.length > 1 ? 'esos días' : lbl(SEL[0]) === lbl(hoyL()) ? 'hoy' : 'el ' + DIAS[SEL[0].getDay()], SEL.map(d => letras(d)).join('')) : ''}${filtroBtns()}<div class="ord"><small>PRIORIZAR</small>${[['co', 'Vol. Colas'], ['mo', 'Vol. MO'], ['cob', 'Coberturas']].map(([k, n]) => `<button type="button" data-ord="${k}" aria-pressed="${ORD === k}">${n}</button>`).join('')}</div>
    ${DET ? `<div class="sum"><div class="x"><b>${fmt(t.cu)}</b><small>cajas Colas para su U3M</small></div><div><b>${fmt(t.mu)}</b><small>cajas M. Oro para su U3M</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>
    <div class="tot">${SEL.length > 1 ? `Entre ${esc(selTxt())} visitas` : `Este ${esc(DIAS[dia.getDay()])} visitas`} <b>${L.length} clientes</b>. Vs su compra de dic 2025 les faltan <b>${fmt(t.ca)} cajas de Colas</b> y <b>${fmt(t.ma)} de Marcas Oro</b>.<br>En todo el mes, tu ruta tiene <b>${fmt(mes.cu)} cajas de Colas</b> y <b>${fmt(mes.mu)} de Marcas Oro</b> por recuperar vs U3M (vs AA: ${fmt(mes.ca)} y ${fmt(mes.ma)}).</div>` : (() => { const e = L.reduce((x, {c, g}) => { const v = visitasRestantes(c.f, dia); x.c += g.cu / v; x.m += g.mu / v; return x; }, {c: 0, m: 0});
      return `<div class="sum"><div class="x"><b>~${fmt(e.c)}</b><small>cajas de Colas por capturar ${SEL.length > 1 ? 'esos días' : lbl(SEL[0]) === lbl(hoyL()) ? 'hoy' : 'el ' + DIAS[SEL[0].getDay()]} (estimado)</small></div><div><b>~${fmt(e.m)}</b><small>cajas de Marcas Oro por capturar (estimado)</small></div><div><b>${hechos}/${L.length}</b><small>visitados</small></div></div>`; })()}
@@ -975,18 +979,18 @@ function vCli(){
 /* ---------- MAPA + WELLINGTON (Sebas 10 dic, prototipo Jarvis): EF por leer del día sobre el mapa, Ir = Google Maps o Waze ---------- */
 const WAL = {'90': ['Sin leer +90 días', '#C62828'], 'lej': ['Lejos del cliente', '#7B3FA0'], 'otra': ['Lo lee otra ruta', '#555'], 'uso': ['Poco uso', '#0099CC']};  // etiquetas sencillas (Sebas 10 dic)
 const WDIAS = [['L', 'Lun'], ['M', 'Mar'], ['R', 'Mié'], ['J', 'Jue'], ['V', 'Vie'], ['S', 'Sáb']];
-let WM = 'opp', WD = (WDIAS[(new Date().getDay() + 6) % 7] || WDIAS[0])[0], WEF = [], LMAP = null;
+let WM = 'opp', WD = (WDIAS.find(x => x[0] === letras(hoyL())) || WDIAS[(new Date().getDay() + 6) % 7] || WDIAS[0])[0], WEF = [], LMAP = null;
 const wcol = e => e.ok ? '#2E8B57' : e.a.includes('90') ? '#C62828' : e.a.includes('lej') ? '#7B3FA0' : '#E08E0B';
 function habHasta(y, m, d){ const h = hoyL(), f = new Date(y, m - 1, d); let n = 0; for (const x = new Date(h); x <= f; x.setDate(x.getDate() + 1)) if (x.getDay() !== 0) n++; return Math.max(1, n); }
 // OPORTUNIDAD DE HOY (Sebas 10 dic): EF sin leer este mes, de clientes que tocan hoy por frecuencia y que SÍ se leyeron en los últimos 90 días (están en su lugar y prendidos).
-const wHoy = () => { const d = hoyL(); if (d.getDay() === 0) d.setDate(d.getDate() + 1); return WDIAS[(d.getDay() + 6) % 7]; };
+const wHoy = () => { const d = hoyL(), w = WDIAS.find(x => x[0] === letras(d)); if (w) return w; if (d.getDay() === 0) d.setDate(d.getDate() + 1); return WDIAS[(d.getDay() + 6) % 7]; };
 const wOpp = (W, k) => (W.ef || []).filter(e => !e.ok && (e.f || '').includes(k) && !(e.a || []).includes('90') && (e.d == null || e.d < 90));
 function wellCard(W){
   const p = W.parque ? W.leidos / W.parque * 100 : 0, c = p >= 96 ? '#2E8B57' : p >= 80 ? '#E08E0B' : '#C62828';
   return `<div class="card wl"><div class="kp"><span class="big" style="color:${c}">${p.toFixed(0)}%</span><span style="text-align:right">Meta 96%<br><b>${fmt(W.leidos)} de ${fmt(W.parque)} EF leídos</b></span></div>
    <div class="wbar"><i style="width:${Math.min(100, p)}%;background:${c}"></i><span></span></div>
    <div class="kp"><span>Faltan para 96%: <b>${fmt(W.faltan)} EF</b></span><span>Ayer: <b>${W.ayer == null ? 's/d' : esc(W.ayer)}</b></span></div>
-   ${(() => { const [k, n] = wHoy(), o = wOpp(W, k).length; return `<button class="wnec wopp" data-wopp="1"><span>OPORTUNIDAD ${k === WDIAS[(hoyL().getDay() + 6) % 7]?.[0] ? 'DE HOY' : 'DEL ' + n.toUpperCase()}</span><b>${o} EF por leer</b><small>clientes que tocan ${k === WDIAS[(hoyL().getDay() + 6) % 7]?.[0] ? 'hoy' : 'el ' + n.toLowerCase()}, sin leer este mes pero leídos en los últimos 90 días · Ver en el mapa ➜</small></button>`; })()}
+   ${(() => { const [k, n] = wHoy(), o = wOpp(W, k).length; return `<button class="wnec wopp" data-wopp="1"><span>OPORTUNIDAD ${k === wHoy()[0] ? 'DE HOY' : 'DEL ' + n.toUpperCase()}</span><b>${o} EF por leer</b><small>clientes que tocan ${k === wHoy()[0] ? 'hoy' : 'el ' + n.toLowerCase()}, sin leer este mes pero leídos en los últimos 90 días · Ver en el mapa ➜</small></button>`; })()}
    <div class="wal">${Object.entries(W.al || {}).filter(([k, v]) => v && WAL[k]).map(([k, v]) => `<span style="background:${WAL[k][1]}">${WAL[k][0]}: ${v}</span>`).join('')}</div>
    <small class="wct">Corte Wellington ${esc((D.well_corte || '').split('-').reverse().slice(0, 2).join('/'))}</small></div>`;
 }
@@ -1053,7 +1057,7 @@ function vRk(){
 
 /* ---------- AGENCIA (solo dueño) ---------- */
 function oportunidad(r, d){
-  const R = D.rutas[r], {L, tot} = delDia(R, d), l = LET[d.getDay()];
+  const R = D.rutas[r], {L, tot} = delDia(R, d), l = letras(d);
   const cai = AG?.meta?.caidos?.[r]?.[l] || [0, 0, 0], fr = AG?.meta?.frec?.[r]?.[l] || 0;
   return {r, R, L, extra: tot, cai, fr, score: Math.round(tot + cai[2])};
 }
@@ -1076,7 +1080,7 @@ function verRegaladas(rutas, dl){  // Sebas 10 dic: solo clientes de los días e
 function agReg(){  // Sebas 9 dic: activaciones regaladas por ruta (ya llegaron a la meta y no han aceptado)
   const L = D.ranking.map(x => { const cs = (D.rutas[x.ruta].sug || []).filter(c => regAlguna(c) && enSel(c.f)); return {ev: D.rutas[x.ruta].ev, r: x.ruta, n: cs.length}; }).filter(x => x.n).sort((a, b) => b.n - a.n);
   const t = L.reduce((s, x) => s + x.n, 0); if (!t) return '';
-  return `<button type="button" class="alerta" data-reg="${esc(L.map(x => x.r).join(','))}" data-dl="${esc(SEL.map(d => LET[d.getDay()]).join(''))}">⚠️ <b>${t} clientes listos ${esc(selTxt())}, solo falta que acepten</b><small>Ya llegaron a su meta: ${L.map(x => `${esc(x.ev)} ${x.n}`).join(' · ')}. Toca para verlos.</small></button>`;
+  return `<button type="button" class="alerta" data-reg="${esc(L.map(x => x.r).join(','))}" data-dl="${esc(SEL.map(d => letras(d)).join(''))}">⚠️ <b>${t} clientes listos ${esc(selTxt())}, solo falta que acepten</b><small>Ya llegaron a su meta: ${L.map(x => `${esc(x.ev)} ${x.n}`).join(' · ')}. Toca para verlos.</small></button>`;
 }
 function vAgOpp(){
   const ds = elDia();
@@ -1100,7 +1104,7 @@ function vAgOpp(){
 }
 function vAg(){
   if (D.ranking.some(x => D.rutas[x.ruta]?.sug?.[0]?.co)) return vAgOpp() + vAgStatus();
-  const ds = elDia(), l = LET[dia.getDay()];
+  const ds = elDia(), l = letras(dia);
   const ops = D.ranking.map(x => oportunidad(x.ruta, dia)).sort((a, b) => b.score - a.score);
   const sum = f => D.ranking.reduce((s, x) => s + (num(f(D.rutas[x.ruta])) || 0), 0);
   const cm = sum(R => R.vol.colas.meta), cr = sum(R => R.vol.colas.real), cn = sum(R => R.vol.colas.nec), mm = sum(R => R.vol.mo.meta), mr = sum(R => R.vol.mo.real);
@@ -1214,7 +1218,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612190746';
+const AK = 'mr_auth', BUILD = '202612200814';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
