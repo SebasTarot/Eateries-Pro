@@ -180,6 +180,7 @@ tr[data-r]{cursor:pointer}
 .ov .hbar b{font-size:18px;font-weight:900}.ov .hbar small{display:block;color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.06em}
 .ov .x{border:0;background:#16365A;color:#fff;border-radius:999px;min-width:44px;height:36px;font-size:18px;font-weight:900;cursor:pointer}
 .ov .in{max-width:900px;margin:0 auto;padding:0 12px}
+.hchips{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:1;display:flex;gap:8px;overflow-x:auto;padding:10px 2px;margin:0 -12px;padding-left:12px;padding-right:12px;background:var(--bg);scrollbar-width:none}.hchips::-webkit-scrollbar{display:none}.hchips button{flex:0 0 auto;border:1.5px solid var(--cyan);background:#fff;color:var(--navy);border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap}.hchips button:active{background:var(--cyan);color:#fff}
 .accs{display:grid;gap:12px;margin-top:8px}
 .tb{background:var(--card);border-radius:14px;padding:12px;box-shadow:0 2px 10px rgba(15,42,71,.1)}.tb>b{display:block;font-size:16px;font-weight:900}.tb>p{margin:4px 0 8px;font-size:14px;line-height:1.35}.tb>small{display:block;margin-top:6px;color:var(--cyan);font-weight:900;font-size:12px}
 .tb .acc{box-shadow:none;border:1px solid var(--line)}
@@ -1218,7 +1219,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612201050';
+const AK = 'mr_auth', BUILD = '202612201055';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
@@ -1252,10 +1253,12 @@ async function abrirHerr(){
   if (!HK) { $('#ovin').innerHTML = `<div class="empty">Todavía no hay acciones cargadas.</div>`; return; }
   try { if (!HERR) await cargarHerr(); } catch(e) { $('#ovin').innerHTML = `<div class="empty">No se pudieron abrir las acciones. Revisa la señal.</div>`; return; }
   const hasta = h => { if (!h) return ''; const [y, m, d] = h.split('-').map(Number); return `Vigente hasta el ${DIAS[new Date(y, m - 1, d).getDay()]} ${d}`; };
-  const item = a => `<div class="tb">${a.titulo && !/^Acción \d+$/.test(a.titulo) ? `<b>${esc(a.titulo)}</b>` : ''}${a.texto ? `<p>${esc(a.texto)}</p>` : ''}
+  const item = a => `<div class="tb" id="${a.hid}">${a.titulo && !/^Acción \d+$/.test(a.titulo) ? `<b>${esc(a.titulo)}</b>` : ''}${a.texto ? `<p>${esc(a.texto)}</p>` : ''}
     ${a.b ? `<button class="acc" data-acc="${a.ix}" aria-label="Ver ${esc(a.titulo)} en grande"><img src="${a.src}" alt="${esc(a.titulo)}" width="${a.w}" height="${a.h}" loading="lazy"><span>🔍 Ampliar</span></button>` : ''}
     ${a.hasta ? `<small>${esc(hasta(a.hasta))}</small>` : ''}</div>`;
-  $('#ovin').innerHTML = HERR.secs.map(sc => `<h2>${esc(sc.t.toUpperCase())} ${sc.sub ? `<span>${esc(sc.sub)}</span>` : ''}</h2><div class="accs">${sc.items.map(item).join('')}</div>`).join('') +
+  // Sebas 20 dic: botones de búsqueda rápida arriba; cada uno salta a su imagen/tarjeta (uno por nombre, al primero que lo lleva).
+  let nI = 0; const CH = []; HERR.secs.forEach(sc => sc.items.forEach(a => { a.hid = 'hi' + (nI++); const c = (a.chip || a.titulo || sc.t).trim(); if (c && !CH.some(x => x[0] === c)) CH.push([c, a.hid]); }));
+  $('#ovin').innerHTML = `<nav class="hchips" aria-label="Ir a">${CH.map(([c, id]) => `<button type="button" data-hgo="${id}">${esc(c)}</button>`).join('')}</nav>` + HERR.secs.map(sc => `<h2>${esc(sc.t.toUpperCase())} ${sc.sub ? `<span>${esc(sc.sub)}</span>` : ''}</h2><div class="accs">${sc.items.map(item).join('')}</div>`).join('') +
    `<p class="legend">Toca una imagen para verla en grande: pellizca o toca dos veces para hacer zoom, y compártela con el botón Compartir. Se actualiza con cada matinal; lo vencido se quita solo.</p>`;
 }
 function verAcc(i){
@@ -1292,6 +1295,7 @@ async function compartirAcc(){
 }
 document.addEventListener('click', e => {
   if (e.target.closest('#herr')) { abrirHerr(); return; }
+  { const hg = e.target.closest('[data-hgo]'); if (hg) { const t = document.getElementById(hg.dataset.hgo), ov = $('#ov'); if (t && ov) { ov.scrollTo({top: t.getBoundingClientRect().top - ov.getBoundingClientRect().top + ov.scrollTop - ($('.hchips')?.offsetHeight || 0) - ($('#ov .hbar')?.offsetHeight || 0) - 8, behavior: 'smooth'}); log('herramientas', 'ir ' + hg.textContent); } return; } }
   if (e.target.closest('[data-cerrar]')) { cerrarHerr(); if (vista === 'hoy') render(); return; }
   const ac = e.target.closest('[data-acc]'); if (ac) { verAcc(+ac.dataset.acc); return; }
   if (e.target.closest('[data-vcerrar]')) { document.getElementById('vw')?.remove(); return; }
