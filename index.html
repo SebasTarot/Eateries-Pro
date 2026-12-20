@@ -400,6 +400,7 @@ async function cargarUso(){
     const r = await fetch(SB.url + '/rest/v1/rpc/uso', {method: 'POST', headers: sbH(), body: JSON.stringify({p_clave: UK, p_desde: new Date(Date.now() - 30 * 864e5).toISOString()})});
     if (!r.ok) throw new Error(r.status);
     USO = (await r.json()).map(e => ({...e, t: Date.parse(e.ts)}));
+    if (QUIEN?.startsWith('g:') && D?.ranking?.length < 13) USO = USO.filter(e => D.rutas[e.quien] || e.quien === QUIEN);   // Sebas 20 dic: el SV solo ve el uso de su mesa
   } catch(e) { USO = {error: 1}; }
   if (vista === 'uso') render();
 }
@@ -421,7 +422,7 @@ function vUso(){
     return {nom, ult: ss.length ? Math.max(...ss.map(s => s.t1)) : null, n7: s7.length, dias: new Set(s7.map(s => new Date(s.t0).toDateString())).size,
       top: top ? top[0] : '—', marc, eq: [...new Set(ss.map(s => s.equipo))].join(', ') || '—'}; };
   const P = evs.map(x => fila(x.ruta, x.ev)).sort((a, b) => (b.ult || 0) - (a.ult || 0));
-  const G = (META?.gestores || []).map(g => fila('g:' + g.id, g.nombre));
+  const G = (META?.gestores || []).filter(g => !(D?.ranking?.length < 13) || 'g:' + g.id === QUIEN).map(g => fila('g:' + g.id, g.nombre));
   const fallos = USO.filter(f => f.tipo === 'pin_fallido' && f.t >= d7), fq = {}; fallos.forEach(f => fq[f.nombre || f.quien] = (fq[f.nombre || f.quien] || 0) + 1);
   const sin = evs.filter(x => !evHoy.has(x.ruta));
   const hace = t => { if (!t) return 'nunca'; const m = Math.round((now - t) / 6e4); return m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
@@ -499,6 +500,7 @@ function armarAgencia(){
   W.forEach(R => Object.entries(R.well.al || {}).forEach(([k, v]) => al[k] = (al[k] || 0) + v));
   const nom = D.ranking.length >= 13 ? 'Agencia' : 'Mi Mesa';
   D.rutas[AGR] = {ruta: AGR, ev: nom, sv: RS.length + ' rutas', pos: '—', n: RS.length, pond: agPond(), agr: true,
+    plata: D.plata_sv || undefined,  /* Sebas 20 dic: en Mi Mesa, Mi Plata = el dinero del SV */
     vol: {colas: vol('colas'), mo: vol('mo')}, ind,
     sueldazo: {llave: z0.llave, marcas_ab: `${llaves} de ${RS.length}`, oblig: '—', q: '', marcas, agr: true},
     ori: oriAgencia(RS, vol('colas'), ind),
@@ -521,7 +523,7 @@ function vPlata(){
   const inc = P.inc.map(x => `<tr><td>${esc(x.nom)}<small>${esc(x.nota || '')}</small>${wk(x)}${sg(x)}</td><td class="n ${x.tend ? 'ok' : 'bad'}">${x.tend == null ? '—' : q(x.tend)}</td><td class="n">${q(x.max)}</td></tr>`).join('');
   return `<div class="plb"><small>VAS A GANAR EN DICIEMBRE</small><div class="q">${BILLETES}<b>${q((T.base || 0) + T.var_tend + T.inc_tend)}</b></div><span>a tu ritmo de hoy · base ${q(T.base || 0)} + variable ${q(T.var_tend)} + incentivos ${q(T.inc_tend)}</span></div>
    <div class="pl3"><div><small>Ya asegurado</small><b>${q((T.base || 0) + T.var_hoy + T.inc_hoy)}</b></div><div class="r"><small>Se te escapa</small><b>${q(T.escapa)}</b></div><div class="g"><small>Sin dato aún</small><b>${q(T.var_sin)}</b></div></div>
-   <h2>MI VARIABLE <span>100% = Q4,838</span></h2><div class="tbl"><table class="plt2"><thead><tr><th>Indicador</th><th>Tendencia</th><th>Al 100%</th></tr></thead><tbody>${filas}</tbody></table></div>
+   <h2>MI VARIABLE <span>100% = Q${fmt(Math.round(T.var100 || 4838))}</span></h2><div class="tbl"><table class="plt2"><thead><tr><th>Indicador</th><th>Tendencia</th><th>Al 100%</th></tr></thead><tbody>${filas}</tbody></table></div>
    <h2>MIS INCENTIVOS</h2><div class="tbl"><table class="plt2"><thead><tr><th>Incentivo</th><th>Tendencia</th><th>Máx.</th></tr></thead><tbody>${inc}</tbody></table></div>
    <p class="legend">Tendencia = lo que cobras si sigues al ritmo de hoy, con las tablas de cobro oficiales. Ya asegurado = tu base más lo que cobrarías si el mes cerrara hoy. Se te escapa = lo que te falta para cobrar el 100% en lo que vas por debajo. ▲ = lo que te falta para la siguiente escala de cobro. ETP: auditorías aprobadas al día por semana; llave = únicos al 100% y no más de 5 fraudes. Estimado con el MP; el pago oficial lo calcula la empresa.</p>`;
 }
@@ -718,9 +720,9 @@ function vNum(){
    ${R.well ? `<h2>WELLINGTON · LECTURA DE EF</h2>${wellCard(R.well)}` : ''}
    <h2>SUELDAZO <span>${esc(S.llave)}</span></h2>
    <div class="llave">${S.agr ? `Rutas con llave abierta: ${esc(S.marcas_ab)}<span>suma de todas las rutas</span>` : `Llevas ${esc(S.marcas_ab)} marcas<span>obligatorias ${esc(S.oblig)} · ${esc(S.q || 'Q0')}</span>`}</div>
-   <div class="sz">${S.marcas.map(m => `<div style="background:${CSZ(m.alc)}"><div class="m">${esc(m.marca)}${m.oblig ? ' ★' : ''}</div>
+   <div class="sz">${S.marcas.map(m => `<div style="background:${CSZ(m.alc)}"><div class="m">${esc(m.marca)}${m.oblig ? ' 🔑' : ''}</div>
      <div class="v">${esc(m.real)}<small>/${esc(m.meta)}</small></div><div class="f">${esc(m.alc)} · ${m.nec ? 'Nec. ' + esc(m.nec) : '✓'}</div></div>`).join('')}</div>
-   <p class="legend">★ = obligatoria para abrir la llave. Color = tus marcas entre sí (rojo = la que más te falta). Nec. = al día con los días hábiles que faltan: Colas al 120%, MO al 106%, coberturas al 21 dic, Sueldazo al 23 dic, desafíos al 26 dic.</p>`;
+   <p class="legend">🔑 = marca llave: obligatoria para abrir el Sueldazo. Color = tus marcas entre sí (rojo = la que más te falta). Nec. = al día con los días hábiles que faltan: Colas al 120%, MO al 106%, coberturas al 21 dic, Sueldazo al 23 dic, desafíos al 26 dic.</p>`;
 }
 
 /* ---------- CLIENTES ---------- */
@@ -929,7 +931,7 @@ function abrirCliente(cod){
   const g = gap(c), L = coberturas(c), pend = L.filter(x => x.ok === false), grupos = [...new Set(L.map(x => x.g))];
   const lu = (R.clientes || []).find(x => String(x.cod) === cod), d = c.st?.des;
   const ov = document.createElement('div'); ov.className = 'ov fc fade'; ov.id = 'ov';
-  ov.innerHTML = `<div class="hbar"><div><small>${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f || 'sin frecuencia')} · código ${esc(c.c)}</small><b>${esc(c.n)}</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
+  ov.innerHTML = `<div class="hbar"><div><small>${esc(c._ev || R.ev)} · Ruta ${esc(c._r || R.ruta)} · ${esc(c.e)} · ${c.f === 'LMRJVS' ? 'Diario' : esc(c.f || 'sin frecuencia')} · código ${esc(c.c)}</small><b>${esc(c.n)}</b></div><button class="x" data-cerrar aria-label="Cerrar">✕</button></div>
    <div class="in">
     <div class="res"><div class="p"><b>${fmt(g.cu)}</b><small>cajas Colas para su U3M</small></div><div class="p"><b>${fmt(g.mu)}</b><small>cajas M. Oro para su U3M</small></div><div class="${pend.length ? 'p' : ''}"><b>${pend.length}</b><small>coberturas pendientes de ${L.filter(x => x.ok != null).length}</small></div></div>
     <h3>VOLUMEN (CAJAS)</h3>${tablaCli(c, g)}
@@ -1219,7 +1221,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612201055';
+const AK = 'mr_auth', BUILD = '202612201125';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
