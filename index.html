@@ -776,15 +776,17 @@ const n1 = x => x >= 100 ? fmt(x) : (Math.round(x * 10) / 10).toLocaleString('en
 let FIL = '';  // Sebas 9 dic: filtrar por desafío PepsiChat. Fuente por cliente: export PBI de desafíos (desafios_cliente.py) -> c.dz; respaldo MP (c.st.des, solo 2 y 3★)
 const FILS = [['', 'Todos'], ['cyg', '2 y 3 ⭐'], ['pep', 'Pepsi'], ['oro', 'Oro'], ['reg', '⚠️ Listos sin aceptar']];
 const filtroBtns = () => `<div class="ord"><small>DESAFÍOS</small>${FILS.map(([k, n]) => `<button type="button" data-fil="${k}" aria-pressed="${FIL === k || (k && FIL === 'a_' + k)}">${n}</button>`).join('')}</div>`;  // Sebas 10 dic: una sola fila; sin chips ≤5 cjs / ≤Q300 (el orden de menor a mayor faltante ya los pone arriba)
-/* OPORTUNIDAD DE ACTIVACIÓN (Sebas 9 dic): clientes a ≤5 cajas de su meta en Pepsi y Oro, y a ≤Q300 de la Meta 1 en Compra y Gana.
+/* OPORTUNIDAD DE ACTIVACIÓN (Sebas 9 dic; topes nuevos 27 dic): clientes a ≤8 cajas de su meta en Pepsi y Oro, y a <Q400 de la Meta 1 en Compra y Gana.
+   MISMA regla que la columna celeste de la matinal (motor/oportunidad_hoy.py): si cambia un tope, cambiarlo en los dos. hoy + sinA + rgHoy = número de la lámina.
    Cifra principal = aceptados que visita ese día (los que puede activar hoy); al lado el total del mes y los que están cerca pero NO han aceptado. */
-const ACT = [['pep', 'Desafío Pepsi', 5, 'cjs'], ['oro', 'Desafío Oro', 5, 'cjs'], ['cyg', 'Compra y Gana', 300, 'Q']];
+const ACT = [['pep', 'Desafío Pepsi', 8, 'cjs'], ['oro', 'Desafío Oro', 8, 'cjs'], ['cyg', 'Compra y Gana', 400, 'Q']];
 const ACT_IND = {pep: 'Desafío Pepsi', oro: 'Desafío Oro', cyg: 'Compra y Gana'};
 /* REGALADAS (Sebas 9 dic): ya llegó a la meta (cajas o Q de Meta 1) pero NO ha aceptado el desafío en PepsiChat = activación que se pierde por no pedirle que acepte. */
 const regalada = (c, k) => { const d = c.dz?.[k]; if (!d || d.a || d.c) return false; return k === 'cyg' ? d.vn >= d.m[0] && d.m[0] > 0 : d.meta > 0 && d.vta >= d.meta; };
 const regAlguna = c => ACT.some(([k]) => regalada(c, k));
 const cerca = (c, k) => { const d = c.dz?.[k]; if (!d || d.c) return false; if (regalada(c, k)) return true;
-  return k === 'cyg' ? !d.niv && d.nec > 0 && d.nec <= 300 : d.nec > 0 && d.nec <= 5; };
+  const thr = ACT.find(a => a[0] === k)[2];
+  return k === 'cyg' ? d.m[0] > 0 && d.m[0] - d.vn < thr : d.meta > 0 && d.meta - d.vta <= thr; };
 const faltaDz = (c, k) => c.dz?.[k]?.nec ?? 1e9;
 function actResumen(R, enDia){
   return ACT.map(([k, nom, thr, u]) => { const L = (R.sug || []).filter(c => cerca(c, k));
@@ -799,7 +801,7 @@ const actCard = (R, enDia, cuando, letras) => { const A = actResumen(R, enDia); 
   const rgT = (R.sug || []).filter(regAlguna), rg = rgT.filter(c => enDia(c.f)).length, rgHoy = rg, rgOtros = rgT.length - rg;
   return `<h2>OPORTUNIDAD DE ACTIVACIÓN <span>${esc(cuando)}</span></h2>${rg ? `<button type="button" class="alerta" data-reg="${esc(R.ruta || ruta)}" data-dl="${esc(letras || '')}">⚠️ <b>${rg} ${rg === 1 ? 'cliente listo' : 'clientes listos'} ${esc(cuando)}, solo falta que ${rg === 1 ? 'acepte' : 'acepten'}</b><small>Ya llegaron a su meta${rgOtros ? ` · +${rgOtros} en otros días` : ''}. Toca para ${rg === 1 ? 'abrir su ficha' : 'verlos'}.</small></button>` : ''}<div class="act">${A.map(a => `<button type="button" class="at" data-act="${a.k}">
     <small>${esc(a.nom)}</small><b>${a.hoy}</b><span>por activar ${esc(cuando)}</span>
-    <em>a ${a.u === 'Q' ? 'Q' + a.thr : a.thr + ' cjs'} o menos · ${a.mes} en el mes${a.sinA ? ` · +${a.sinA} sin aceptar` : ''}${a.rgHoy ? ` · <strong>⚠️ ${a.rgHoy} ya llegó sin aceptar</strong>` : ''}</em>
+    <em>a ${a.u === 'Q' ? 'menos de Q' + a.thr : a.thr + ' cjs o menos'} · ${a.hoy + a.sinA + a.rgHoy} en total ${esc(cuando)} · ${a.mes} en el mes${a.sinA ? ` · +${a.sinA} sin aceptar` : ''}${a.rgHoy ? ` · <strong>⚠️ ${a.rgHoy} ya llegó sin aceptar</strong>` : ''}</em>
     <i>Nec. ${a.nec ? esc(a.nec) + ' al día' : '✓'}${a.pts ? ` · Q${fmt(Math.round(a.pts / 100))} en puntos` : ''}</i></button>`).join('')}</div>
     <p class="legend">Clientes que ya están cerca de cumplir su desafío. Tócalo para ver la lista, de menor a mayor falta.</p>`; };
 const pasaFil = c => !FIL || (FIL === 'reg' ? regAlguna(c) : FIL.startsWith('a_') ? cerca(c, FIL.slice(2)) : FIL === 'cyg' ? (c.dz?.cyg ? c.dz.cyg.a === 1 : c.st?.des?.[0] === 1) : !!c.dz?.[FIL]);
@@ -1229,7 +1231,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612270740';
+const AK = 'mr_auth', BUILD = '202612270811';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
