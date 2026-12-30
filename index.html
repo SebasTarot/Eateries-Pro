@@ -454,13 +454,13 @@ function header(){
   const R = D.rutas[ruta];
   $('#evs').innerHTML = (D.rutas[AGR] ? `<button aria-pressed="${ruta === AGR && vista !== 'ag' && vista !== 'uso'}" data-r="${AGR}" data-ficha="1">${esc(D.rutas[AGR].ev)}<small>${D.rutas[AGR].n} rutas</small></button>` : '') + D.ranking.filter(x => D.rutas[x.ruta]).map(x => `<button aria-pressed="${x.ruta===ruta && vista !== 'ag' && vista !== 'uso'}" data-r="${esc(x.ruta)}" data-ficha="1">${esc(x.ev)}<small>${esc(x.ruta)}</small></button>`).join('');
   if (vista === 'ag' || vista === 'uso'){
-    $('#hero').innerHTML = `<div><div class="who">${esc(ROL)}</div><h1>AGENCIA</h1><div class="sub">${D.ranking.length} rutas · faltan ${esc(D.faltan)} días hábiles</div></div>
+    $('#hero').innerHTML = `<div><div class="who">${esc(ROL)}</div><h1>AGENCIA</h1><div class="sub">${D.ranking.length} rutas · ${D.faltan == 1 ? 'falta 1 día hábil' : `faltan ${esc(D.faltan)} días hábiles`}</div></div>
       <div class="rank"><div class="tg">ALC. PROMEDIO</div><div class="p">${esc(agPond())}</div><div class="a">ponderado RPM</div></div>`;
   } else {
-    if (R.agr) $('#hero').innerHTML = `<div><div class="who">${esc(ROL)}</div><h1>${esc(R.ev.toUpperCase())}</h1><div class="sub">${R.n} rutas · faltan ${esc(D.faltan)} días hábiles</div></div>
+    if (R.agr) $('#hero').innerHTML = `<div><div class="who">${esc(ROL)}</div><h1>${esc(R.ev.toUpperCase())}</h1><div class="sub">${R.n} rutas · ${D.faltan == 1 ? 'falta 1 día hábil' : `faltan ${esc(D.faltan)} días hábiles`}</div></div>
       <div class="rank"><div class="tg">ALC. PROMEDIO</div><div class="p">${esc(R.pond)}</div><div class="a">ponderado RPM</div></div>`;  /* Sebas 10 dic: mismo tamaño que el de los EV */ else
     $('#hero').innerHTML = `<div><div class="who">RUTA ${esc(R.ruta)} · SV ${esc(R.sv.toUpperCase())}</div><h1>${esc(R.ev.toUpperCase())}</h1>
-      <div class="sub">Faltan ${esc(D.faltan)} días hábiles</div></div>
+      <div class="sub">${D.faltan == 1 ? 'Falta 1 día hábil' : `Faltan ${esc(D.faltan)} días hábiles`}</div></div>
       ${(() => { /* Sebas 10 dic: 1º oro con fuego/brillo animado, 2º plata, 3º bronce, últimos 3 alerta roja */
         const p = +R.pos, n = +R.n, k = p === 1 ? 'oro' : p === 2 ? 'plata' : p === 3 ? 'bronce' : p > n - 3 ? 'peligro' : '';
         const tag = {oro: '🥇 1º LUGAR', plata: '🥈 2º LUGAR', bronce: '🥉 3º LUGAR', peligro: '⚠️ ZONA ROJA'}[k] || 'EN EL RANKING';  /* Sebas 10 dic: mismas dimensiones en todos los puestos */
@@ -1205,7 +1205,7 @@ function vTrade(T){
   const bajo = T.rutas.filter(x => x.aud.c_ayer && /^(FFC7CE|C00000)$/i.test(x.aud.c_ayer[0])).length;
   const orden = k => [...T.rutas].sort((a, b) => (num(b[k].alc) ?? -1) - (num(a[k].alc) ?? -1));
   const pill = (v, c) => `<span class="pill" style="background:${hex(c)}">${esc(v ?? '—')}</span>`;
-  $('#hero').innerHTML = `<div><div class="who">${esc(ROL)}</div><h1>TRADE MKT</h1><div class="sub">${T.rutas.length} rutas · faltan ${esc(T.faltan)} días hábiles</div></div>
+  $('#hero').innerHTML = `<div><div class="who">${esc(ROL)}</div><h1>TRADE MKT</h1><div class="sub">${T.rutas.length} rutas · ${T.faltan == 1 ? 'falta 1 día hábil' : `faltan ${esc(T.faltan)} días hábiles`}</div></div>
     <div class="rank"><div class="tg">AUDITORÍAS ETP</div><div class="p">${pct(t.ar, t.am)}</div><div class="a">${fmt(t.ar)} de ${fmt(t.am)}</div></div>`;
   $('#main').innerHTML = `<div class="fade">
    <div class="tiles"><div class="tile n"><b>${fmt(Math.max(0, t.am - t.ar))}</b><small>auditorías por aprobar</small></div>
@@ -1231,7 +1231,7 @@ function cargar(j){
   $('#upd').textContent = D.fecha_txt;
   render();
 }
-const AK = 'mr_auth', BUILD = '202612290856';
+const AK = 'mr_auth', BUILD = '202612300826';
 // PIN UNA VEZ AL DÍA (Sebas 11 dic): tras entrar, este celular no vuelve a pedir el PIN hasta el día siguiente (hora Guatemala),
 // aunque se cierre la app o llegue versión nueva. "Salir" lo borra.
 const DK = 'mr_dia', diaGT = () => new Date().toLocaleDateString('en-CA', {timeZone: 'America/Guatemala'});
